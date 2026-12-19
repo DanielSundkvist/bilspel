@@ -336,6 +336,9 @@ const T={go:'Kör!',goal:'Mål!',robots:'Robotarna gjorde mål.',won:'Du vann!',
   praise:['Bra jobbat!','Snyggt kört!','Toppen!','Vilken förare!','Heja dig!','Tack för hjälpen!','Nu kan jag det!'],
   again:'Försök igen.',alldown:'Allt är nerkört! Bra jobbat!',need:'Du behöver fler stjärnor. Gör uppdrag så får du stjärnor.',
   help:'Följ pilen så hjälper jag dig.',invite:'Ska vi göra ett uppdrag?',
+  start:'Tryck på pilarna så kör vi.',hello:'Hej! Välj förare och bil. Tryck sedan på en färgglad knapp.',where:'Var vill du köra?',againBtn:'Tryck på den gröna knappen för att köra igen.',
+  footGo:'Putta bollen i det gula målet.',free:'Här får du köra som du vill.',back:'Följ pilen tillbaka till banan.',starIn:'Stjärnan är inlåst.',starOver:'Stjärnan är på andra sidan ån.',boxBack:'Lådan kom tillbaka. Försök igen.',
+  planHow:'Vill du ändra dig? Tryck på sudda.',
   area:{story:'',color:'Nu vill jag lära mig färger!',shape:'Nu vill jag lära mig former!',count:'Nu vill jag öva på att räkna!',gates:'Nu vill jag öva på ordning!',button:'Nu vill jag lösa ett problem!',bridge:'Nu vill jag lösa ett problem!',lamps:'Nu vill jag träna minnet!',plan:'Nu vill jag planera en väg!',letter:'Nu vill jag lära mig bokstäver!',digit:'Nu vill jag lära mig siffror!'},
   color:c=>'Hjälp mig köra paketet till det '+c+' garaget.',shape:s=>'Hjälp mig köra paketet till garaget med '+s+'.',
   apples:n=>n===1?'Hjälp mig hämta ett äpple.':'Hjälp mig hämta '+NUMW[n]+' äpplen.',
@@ -352,10 +355,10 @@ const T={go:'Kör!',goal:'Mål!',robots:'Robotarna gjorde mål.',won:'Du vann!',
   letter:'Kör till bokstaven.',name:'Samla bokstäverna i namnet.',
   digit:'Kör till siffran.',howMany:'Hur många äpplen är det? Kör till rätt siffra.',after:'Vilken siffra kommer efter?',
   first:'Först.',then:'Sedan.',andNow:'Bra! Och nu.',
-  post:{intro:'Vi är postbilen i dag!',box:'Hämta paketet vid postlådan.',house:'Nu har vi ett brev till huset med rätt siffra.',letter:'Ett brev till! Det ska till rätt bokstav.',end:'Posten är framme! Bra jobbat!'},
+  post:{intro:'Vi är postbilen i dag!',box:'Hämta paketet vid postlådan.',road:'Vägen till husen är stängd.',house:'Nu har vi ett brev till huset med rätt siffra.',letter:'Ett brev till! Det ska till rätt bokstav.',end:'Posten är framme! Bra jobbat!'},
   apple:{intro:'Vi ska ha äppelkalas!',basket:'Kör äpplena till korgen.',end:'Nu kan kalaset börja!'},
-  tre:{intro:'Vi går på skattjakt!',letter:'Porten visar en bokstav.',lamps:'Nu tänds lamporna.',chest:'Skattkistan är öppen! Hämta stjärnan.',end:'Vi hittade skatten!'},
-  fire:{intro:'Larmet går! Det brinner!',water:'Vi behöver vatten. Hämta så här många vattendroppar.',spray:'Nu släcker vi! Kör nära elden och stanna kvar.',out:'Elden är släckt!',cat:'Katten är rädd. Kör henne hem.',tap:'Vattenkranen är inlåst.',end:'Alla är trygga. Tack för hjälpen, brandbilen!'},
+  tre:{intro:'Vi går på skattjakt!',letter:'Porten visar en bokstav.',lamps:'Nu tänds lamporna.',lock:'Kistan har ett sifferlås.',chest:'Skattkistan är öppen! Hämta stjärnan.',end:'Vi hittade skatten!'},
+  fire:{intro:'Larmet går! Det brinner!',water:'Vi behöver vatten. Hämta så här många vattendroppar.',spray:'Nu släcker vi! Kör nära elden så sprutar vi vatten.',out:'Elden är släckt!',cat:'Katten är rädd. Kör henne hem.',tap:'Vattenkranen är inlåst.',end:'Alla är trygga. Tack för hjälpen, brandbilen!'},
   pol:{intro:'Vi är polisen i dag. Någon behöver hjälp!',ask:'Kör till kaninen och fråga vad som har hänt.',stolen:'Någon har tagit kaninens nalle!',trail:'Tjuven har tappat lappar med siffror. Följ spåret.',chase:'Där är tjuven! Kör ikapp.',calm:'Nu pratar vi snällt med tjuven.',
     d1:'Hej. Man får inte ta andras saker.',d2:'Förlåt. Jag ville också ha en nalle.',d3:'Tack för att du säger förlåt. Jag förlåter dig.',d4:'Alla gör fel ibland. Vi förlåter varandra, så som Gud förlåter oss.',
     hid:c=>'Nallen ligger i det '+c+' garaget.',back:'Nu lämnar vi tillbaka nallen tillsammans. Kör till kaninen.',end:'Kaninen blir glad. Nu är alla kompisar!'},
@@ -380,6 +383,7 @@ function playBuf(id,tok,next){
 }
 function hush(){talkTok++;document.body.classList.remove('talking');if(curSrc){const n=curSrc;curSrc=null;try{n.onended=null;n.stop();}catch(e){}}try{if(player){player.onended=null;player.onerror=null;if(!player.paused)player.pause();}}catch(e){}try{if(canSS)speechSynthesis.cancel();}catch(e){}}
 function say(text,done){
+  if(window.__sayLog&&text)window.__sayLog.push(text);
   if(!text||save.muted){if(done)setTimeout(done,1200);return;}hush();const tok=talkTok,list=segs(text);let i=0;document.body.classList.add('talking');
   const next=()=>{if(tok!==talkTok)return;if(i>=list.length){document.body.classList.remove('talking');if(done)done();return;}const x=list[i++],id=speechId(x);
     if(AT.has(id)&&snd.ac&&snd.ac.state==='running')playBuf(id,tok,next);
@@ -397,7 +401,7 @@ loadClips();
 /* Alla meningar spelet kan säga. Används när röstklippen skapas. */
 function allSpeech(){
   const out=new Set(),add=t=>segs(t).forEach(x=>out.add(x));
-  NUM.forEach(add);[T.go,T.goal,T.robots,T.won,T.fought,T.again,T.alldown,T.need,T.help,T.invite,T.enough,T.tooMany,T.gates,T.button,T.buttonC,T.open,T.bridge,T.bridged,T.look,T.order,T.lookAgain,T.plan,T.planNo,T.letter,T.name,T.digit,T.howMany,T.after].forEach(add);
+  NUM.forEach(add);[T.go,T.goal,T.robots,T.won,T.fought,T.again,T.alldown,T.need,T.help,T.invite,T.start,T.hello,T.where,T.againBtn,T.footGo,T.free,T.back,T.starIn,T.starOver,T.boxBack,T.planHow,T.enough,T.tooMany,T.gates,T.button,T.buttonC,T.open,T.bridge,T.bridged,T.look,T.order,T.lookAgain,T.plan,T.planNo,T.letter,T.name,T.digit,T.howMany,T.after].forEach(add);
   T.place.forEach(add);T.praise.forEach(add);T.seek.forEach(add);Object.values(T.area).forEach(add);COLS.forEach(c=>add(T.color(c[1])));SHAPES.forEach(s=>add(T.shape(s[1])));
   for(let n=1;n<=8;n++){add(T.apples(n));add(T.plate(n));}for(let n=2;n<=5;n++)add(T.knock(n));Object.values(T.unlock).forEach(add);
   'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'.split('').forEach(ch=>add(ch+'.'));
@@ -585,7 +589,7 @@ function startRace(free){
   if(free)bots.length=0;
   G.player=p;G.cars=[p].concat(bots);
   G.race={free:!!free,laps:save.laps,count:free?0:3.6,time:0,stars:0,drift:0,bots,starList:stars,done:false,ahead:0,place:1,endT:0,wrong:false,arch:[40,115,190,265,340].map((i,k)=>({i,n:k+1,in:false})),fl:[.35,.4,.6][save.diff],fh:[1,1.1,1.2][save.diff]};
-  begin('race');G.last=free?'free':'race';
+  begin('race');G.last=free?'free':'race';if(free)say(T.free);
 }
 function kickoff(){
   const F=G.foot,p=G.player;
@@ -604,7 +608,7 @@ function startFoot(free){
   if(free)bots.length=0;
   G.player=p;G.cars=[p].concat(bots);
   G.foot={free:!!free,ball:{x:0,y:0,vx:0,vy:0,r:46,spin:0},bots,me:0,them:0,pause:1.2,scored:false,done:false,banner:null,robotCol};
-  kickoff();begin('foot');if(free)G.last='free';
+  kickoff();begin('foot');if(free)G.last='free';say(T.footGo);
 }
 /* ---------- arena: lekplats, strand, snö, stad och uppdrag ---------- */
 const PW=3600,PH=2600,CX=PW/2,CY=PH/2;
@@ -665,7 +669,7 @@ function startPlay(theme,quest){
   const P={theme,quest:!!quest,balls:[],statics:[],walls:[],ramps:[],puddles:[],starList:[],objs:[],b:quest?[700,360,2900,2480]:[0,0,PW,PH],stars:0,hits:0,doneN:0,total:0,resetT:0,q:null,qWait:0};
   SETUP[theme](P);placeObjs(P);
   if(!quest)for(let i=0;i<16;i++){const s=P.starAt?P.starAt():[200+Math.random()*(PW-400),200+Math.random()*(PH-400)];P.starList.push({x:s[0],y:s[1],t:0});}
-  G.player=p;G.cars=[p];G.play=P;begin('play');G.last='free';G.gripK=THEME[theme].grip||1;
+  G.player=p;G.cars=[p];G.play=P;begin('play');G.last='free';G.gripK=THEME[theme].grip||1;if(!quest)say(T.free);
   if(quest)nextQuest();
 }
 function pushOutRect(c,w){
@@ -715,7 +719,10 @@ function updatePlay(dt){
   if(!(p.air>0)&&p.speed>120*SPD())for(const u of P.puddles)if(Math.hypot(p.x-u.x,p.y-u.y)<u.r&&Math.random()<.6)G.parts.push({x:p.x+(Math.random()-.5)*50,y:p.y+(Math.random()-.5)*50,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,r:6+Math.random()*8,life:.45,max:.45,col:P.theme==='sno'?'#ffffff':'#bfe6ff'});
   if(P.quest){
     q.t+=dt;for(const pad of q.pads)if(pad.lit>0)pad.lit-=dt;
-    if(P.qWait>0){P.qWait-=dt;if(P.qWait<=0){nextQuest();return;}}else if(!q.done){q.update(dt,p);if(q.forceHint&&q.goal){const gl=q.goal();if(gl)q.hint=gl;}if(q.t>50&&!q.forceHint)$('qHelp').classList.add('pulse');}
+    if(P.qWait>0){P.qWait-=dt;if(P.qWait<=0){nextQuest();return;}}else if(!q.done){
+      if(p.hold&&!q.freeze){q.holdT=(q.holdT||0)+dt;if(q.holdT>9&&!q.holdSaid){q.holdSaid=true;say(T.start);}}
+      else if(!q.freeze&&!q.rep&&q.t>26&&q.text&&!document.body.classList.contains('talking')){q.rep=true;say(q.text);}
+      q.update(dt,p);if(q.forceHint&&q.goal){const gl=q.goal();if(gl)q.hint=gl;}if(q.t>50&&!q.forceHint)$('qHelp').classList.add('pulse');}
     setHud('UPPDRAG','★ '+save.stars,'');
   }else{
     if(P.resetT>0){P.resetT-=dt;if(P.resetT<=0){placeObjs(P);P.doneN=0;}}
@@ -913,7 +920,7 @@ const QSET={
       q.gates.push(gt);for(const s of [-1,1])P.objs.push(mkObj('post',x+tx*105*s,y+ty*105*s,16,{static:true,gate:gt}));}
     q.goal=()=>q.gates[q.next-1];
     q.update=(dt,p)=>{for(const gt of q.gates){if(gt.cool>0)gt.cool-=dt;const dx=p.x-gt.x,dy=p.y-gt.y,inside=Math.abs(dx*gt.tx+dy*gt.ty)<86&&Math.abs(-dx*gt.ty+dy*gt.tx)<36;
-        if(inside&&!gt.in&&!gt.ok&&gt.cool<=0){if(gt.num===q.next){gt.ok=true;q.next++;snd.star();say(NUM[gt.num]);drawCard();if(q.next>q.n)questDone(1.1);}else{gt.cool=2.5;softWrong(q,T.seek[q.next]);}}
+        if(inside&&!gt.in&&!gt.ok&&gt.cool<=0){if(gt.num===q.next){gt.ok=true;q.next++;snd.star();say(NUM[gt.num]+(q.next>q.n?'':' '+T.seek[q.next]));drawCard();if(q.next>q.n)questDone(1.1);}else{gt.cool=2.5;softWrong(q,T.seek[q.next]);}}
         gt.in=inside;}
       q.hint=q.gates[q.next-1]&&(q.soft>=2||q.t>35)?q.goal():null;};
     q.ground=()=>{g.lineCap='round';for(const gt of q.gates){g.strokeStyle=gt.ok?'#2fb344':'#ffffff';g.lineWidth=22;g.beginPath();g.moveTo(gt.x-gt.tx*88,gt.y-gt.ty*88);g.lineTo(gt.x+gt.tx*88,gt.y+gt.ty*88);g.stroke();}};
@@ -924,7 +931,7 @@ const QSET={
     const n=lvl===1?1:lvl===2?2:3,cols=shuffle(COLS.slice(0,4)).slice(0,n),S=420,t=24,px=CX-S/2,py=CY-600,gc=cols[0][0],gy='#8d95a3',gt='#cfd6e0';
     const W=(x,y,w,h,col,top)=>{const wl={x,y,w,h,hgt:44,col,top};P.walls.push(wl);return wl;};
     W(px,py,S,t,gy,gt);W(px,py,t,S,gy,gt);W(px+S-t,py,t,S,gy,gt);W(px,py+S-t,80,t,gy,gt);W(px+S-80,py+S-t,80,t,gy,gt);
-    q.gate=W(px+80,py+S-t,S-160,t,shade(gc,-.3),gc);q.star={x:CX,y:py+S/2,on:true};q.open=false;q.text=n===1?T.button:T.buttonC;
+    q.gate=W(px+80,py+S-t,S-160,t,shade(gc,-.3),gc);q.star={x:CX,y:py+S/2,on:true};q.open=false;q.text=T.starIn+' '+(n===1?T.button:T.buttonC);
     const spots=shuffle([[CX+600,CY+120],[CX-600,CY+120],[CX,CY+760]]);
     cols.forEach((c,i)=>q.pads.push({cx:spots[i][0],cy:spots[i][1],r:112,col:c[0],i}));
     /* pilen leder först till en punkt rakt framför öppningen, så att han inte fastnar mot väggen */
@@ -941,12 +948,12 @@ const QSET={
     P.walls.push({x:0,y:ry,w:slotX-sw/2,h:rh,hgt:0,water:true},{x:slotX+sw/2,y:ry,w:PW-slotX-sw/2,h:rh,hgt:0,water:true});
     q.slot={x:slotX-sw/2,y:ry,w:sw,h:rh,hgt:0,water:true};P.walls.push(q.slot);q.built=false;
     const bx=slotX+(lvl===1?0:lvl===2?pick([-260,260]):pick([-520,520])),by=ry+rh+(lvl===1?270:400);
-    q.home=[bx,by];q.box=mkObj('crate',bx,by,46);P.objs.push(q.box);q.star={x:slotX+pick([-320,0,320]),y:ry-330,on:true};q.text=T.bridge;
+    q.home=[bx,by];q.box=mkObj('crate',bx,by,46);P.objs.push(q.box);q.star={x:slotX+pick([-320,0,320]),y:ry-330,on:true};q.text=T.starOver+' '+T.bridge;
     q.goal=()=>{if(!q.built)return q.box;const p=G.player;return p.y>ry-30?{x:slotX,y:p.y>ry+rh+60&&Math.abs(p.x-slotX)>50?ry+rh+160:ry-90}:q.star;};
     q.update=(dt,p)=>{const b=q.box;
       if(!q.built){
         if(b.x>q.slot.x+15&&b.x<q.slot.x+sw-15&&b.y<ry+rh+b.r+16&&b.y>ry){q.built=true;q.t=0;P.walls.splice(P.walls.indexOf(q.slot),1);P.objs.splice(P.objs.indexOf(b),1);snd.star();burst(slotX,ry+rh/2,'#d9a866',16);say(T.bridged);drawCard();}
-        else if(Math.abs(b.x-slotX)>1000||b.x<P.b[0]+b.r+6||b.x>P.b[2]-b.r-6||b.y>P.b[3]-b.r-6||b.y<ry){burst(b.x,b.y,'#d9a866',8);b.x=q.home[0];b.y=q.home[1];b.vx=b.vy=0;}
+        else if(Math.abs(b.x-slotX)>1000||b.x<P.b[0]+b.r+6||b.x>P.b[2]-b.r-6||b.y>P.b[3]-b.r-6||b.y<ry){burst(b.x,b.y,'#d9a866',8);b.x=q.home[0];b.y=q.home[1];b.vx=b.vy=0;say(T.boxBack);}
       }
       if(q.star.on&&Math.hypot(q.star.x-p.x,q.star.y-p.y)<p.r+70){q.star.on=false;burst(q.star.x,q.star.y,'#ffd400',12);questDone();}
       q.hint=q.built?(q.t>4?q.goal():null):q.t>10?q.goal():null;};
@@ -982,7 +989,10 @@ const QSET={
     if(!name)name=STORIES.filter(n=>n!==save.slast).sort((a,b)=>((save.sn[a]|0)+Math.random())-((save.sn[b]|0)+Math.random()))[0];
     q.story=name;q.npcs=[];q.decor=[];q.si=0;q.fire=0;buildStory(P,q,name,L);
     if(q.veh){const p=G.player;p.veh=q.veh;p.r=VEH[q.veh].r;}
-    q.update=(dt,p)=>{const st=q.steps[q.si];if(q.thief)thiefMove(q,dt,p);st.update(dt,p);if(q.done)return;const s2=q.steps[q.si];q.hint=((s2.m|0)>=2||q.t>(s2.slow||30))&&s2.goal?s2.goal():null;};
+    q.update=(dt,p)=>{const st=q.steps[q.si];if(q.thief)thiefMove(q,dt,p);
+      /* ett steg som sades i förväg upprepas om han inte har kommit igång */
+      if(st.told&&!st.reminded&&q.t>6&&!q.freeze&&!(st.endT>0)){st.reminded=true;say(st.text);}
+      st.update(dt,p);if(q.done)return;const s2=q.steps[q.si];q.hint=((s2.m|0)>=2||q.t>(s2.slow||30))&&s2.goal?s2.goal():null;};
     q.goal=()=>{const st=q.steps[q.si];return st.goal?st.goal():null;};
     q.ground=time=>{for(const d of q.decor)d(time);for(const n of q.npcs)if(!n.car)disc(g,n.x,n.y,46,'rgba(0,0,0,.18)');const st=q.steps[q.si];if(st.ground)st.ground(time);};
     q.items=()=>{const st=q.steps[q.si];return st.items?st.items():[];};
@@ -994,12 +1004,12 @@ const QSET={
     const word=driver().split('').filter(ch=>ABC.includes(ch)).slice(0,6),nameL=[...new Set(word)];
     if(lvl===4&&nameL.length>=2){
       /* samla bokstäverna i namnet i rätt ordning */
-      const uniq=shuffle(nameL.slice()),n=uniq.length,a0=Math.random()*TAU;q.word=word;q.pos=0;q.text=T.name;
+      const uniq=shuffle(nameL.slice()),n=uniq.length,a0=Math.random()*TAU;q.word=word;q.pos=0;q.text=T.name+' '+T.first+' '+word[0]+'.';
       uniq.forEach((ch,i)=>{const a=a0+i*TAU/n;q.pads.push({cx:CX+Math.cos(a)*520,cy:CY+200+Math.sin(a)*430,r:105,lb:ch,i,col:COLS[i%6][0],lit:0});});
       q.goal=()=>padC(q.pads.find(pd=>pd.lb===q.word[q.pos])||q.pads[0]);
       q.update=(dt,p)=>{for(const pad of q.pads)if(enter(pad,p,dt)){
-          if(pad.lb===q.word[q.pos]){q.pos++;pad.lit=.6;snd.star();say(pad.lb+'.');drawCard();if(q.pos>=q.word.length){questDone(1);return;}if(q.word[q.pos]===pad.lb){pad.in=false;pad.dw=-.9;}}
-          else softWrong(q);}
+          if(pad.lb===q.word[q.pos]){q.pos++;pad.lit=.6;snd.star();drawCard();if(q.pos>=q.word.length){say(pad.lb+'.');questDone(1);return;}say(pad.lb+'. '+T.then+' '+q.word[q.pos]+'.');q.text=T.letter+' '+q.word[q.pos]+'.';if(q.word[q.pos]===pad.lb){pad.in=false;pad.dw=-1.6;}}
+          else softWrong(q,T.letter+' '+q.word[q.pos]+'.');}
         q.hint=q.soft>=2||q.t>40?q.goal():null;};
       q.ground=()=>{for(const pad of q.pads){if(pad.lit>0)disc(g,pad.cx,pad.cy,pad.r+40,'rgba(255,255,255,.55)');disc(g,pad.cx,pad.cy,pad.r+12,'#1c2230');disc(g,pad.cx,pad.cy,pad.r,shade(pad.col,.35));}};
       q.signs=()=>q.pads.map(pad=>({x:pad.cx,y:pad.cy,h:70,txt:pad.lb+pad.lb.toLowerCase(),col:'#ffffff',big:1}));
@@ -1019,6 +1029,8 @@ const QSET={
     while(set.size<(lvl===1?3:4))set.add(rnd1());
     const ls=shuffle([...set]);q.n=tv;q.text=lvl===3?T.howMany:lvl===4?T.after+' '+NUM[tv]:T.digit+' '+NUM[tv];
     choiceQuest(P,q,ls.map(String),ls.indexOf(ans),2);
+    if(lvl===3){const g0=q.ground;q.ground=time=>{g0(time);const cols2=Math.min(5,tv),rows=Math.ceil(tv/5),x0=CX-(cols2-1)*33,y0=CY+200-150-(rows-1)*33;g.fillStyle='#fff';rr(g,x0-48,y0-48,(cols2-1)*66+96,(rows-1)*66+96,22);g.fill();g.strokeStyle='#1c2230';g.lineWidth=6;g.stroke();
+        for(let i=0;i<tv;i++){const ax=x0+(i%5)*66,ay=y0+Math.floor(i/5)*66;disc(g,ax,ay,26,'#e63946');disc(g,ax-8,ay-8,8,'rgba(255,255,255,.5)');}};}
     q.card=(c,w,h)=>{if(lvl===3){const s=Math.min(30,(w-24)/tv);for(let i=0;i<tv;i++)cardApple(c,12+s*(i+.5),h/2+4,s*.38);}
       else if(lvl===4){cardText(c,String(tv),64,h/2,62);cardArrow(c,116,h/2);cardText(c,'?',232,h/2,62,'#8b5cf6');}else cardText(c,String(tv),w/2,h/2,66);};
   }
@@ -1041,7 +1053,7 @@ function storyStepDone(){
 }
 function storyStart(q,i){
   const st=q.steps[i],nx=q.steps[i+1];q.si=i;q.pads=[];q.t=0;q.soft=0;q.forceHint=false;q.hint=null;q.freeze=0;q.star=null;$('qHelp').classList.remove('pulse');
-  st.m=0;if(st.setup)st.setup(G.player);q.text=st.text;
+  st.m=0;q.rep=false;q.holdT=0;if(st.setup)st.setup(G.player);q.text=st.text;
   if(!st.told){
     if(q.two&&nx&&!nx.noPre&&!st.noPre){nx.told=true;say((i?'':q.intro+' ')+T.first+' '+st.text+' '+T.then+' '+nx.text);}
     else say((i?T.andNow+' ':q.intro+' ')+st.text);
@@ -1107,7 +1119,7 @@ function buildStory(P,q,name,L){
       for(let i=0;i<o.n;i++){const a=a0+order[i]*TAU/o.n,x=CX+Math.cos(a)*520,y=CY+200+Math.sin(a)*430,tx=-Math.sin(a),ty=Math.cos(a),gt={num:i+1,x,y,tx,ty,ok:false,cool:0,in:false};this.gs.push(gt);
         for(const s of [-1,1]){const po=mkObj('post',x+tx*105*s,y+ty*105*s,16,{static:true,gate:gt});P.objs.push(po);this.posts.push(po);}}},
     update(dt,p){if(ticking(this,dt))return;for(const gt of this.gs){if(gt.cool>0)gt.cool-=dt;const dx=p.x-gt.x,dy=p.y-gt.y,inside=Math.abs(dx*gt.tx+dy*gt.ty)<86&&Math.abs(-dx*gt.ty+dy*gt.tx)<36;
-        if(inside&&!gt.in&&!gt.ok&&gt.cool<=0){if(gt.num===this.next){gt.ok=true;this.next++;snd.star();say(NUM[gt.num]);if(this.next>o.n)end(this);}else{gt.cool=2.5;this.m++;softWrong(q,T.seek[this.next]);}}
+        if(inside&&!gt.in&&!gt.ok&&gt.cool<=0){if(gt.num===this.next){gt.ok=true;this.next++;snd.star();say(NUM[gt.num]+(this.next>o.n?'':' '+T.seek[this.next]));if(this.next>o.n)end(this);}else{gt.cool=2.5;this.m++;softWrong(q,T.seek[this.next]);}}
         gt.in=inside;}},
     ground(){g.lineCap='round';for(const gt of this.gs){g.strokeStyle=gt.ok?'#2fb344':'#ffffff';g.lineWidth=22;g.beginPath();g.moveTo(gt.x-gt.tx*88,gt.y-gt.ty*88);g.lineTo(gt.x+gt.tx*88,gt.y+gt.ty*88);g.stroke();}},
     signs(){return this.gs.map(gt=>({x:gt.x,y:gt.y,h:95,txt:String(gt.num),col:gt.ok?'#2fb344':'#ffffff'}));},
@@ -1145,8 +1157,8 @@ function buildStory(P,q,name,L){
       q.decor.push(time=>{const s=this.slot;if(this.built){g.fillStyle='#b98a4e';g.fillRect(s.x,ry-8,sw,rh+16);g.strokeStyle='#7a5a34';g.lineWidth=5;g.beginPath();for(let y=ry+14;y<ry+rh;y+=30){g.moveTo(s.x,y);g.lineTo(s.x+sw,y);}g.stroke();}
         else{g.fillStyle='#2c7fc0';g.fillRect(s.x,ry,sw,rh);g.strokeStyle='#ffd400';g.lineWidth=10;g.setLineDash([24,18]);g.strokeRect(s.x+8,ry+8,sw-16,rh-16);g.setLineDash([]);}});},
     update(dt,p){if(ticking(this,dt))return;const b=this.box,s=this.slot;
-      if(b.x>s.x+15&&b.x<s.x+this.sw-15&&b.y<this.ry+this.rh+b.r+16&&b.y>this.ry){this.built=true;P.walls.splice(P.walls.indexOf(s),1);P.objs.splice(P.objs.indexOf(b),1);burst(this.slotX,this.ry+this.rh/2,'#d9a866',16);end(this);}
-      else if(Math.abs(b.x-this.slotX)>1000||b.x<P.b[0]+b.r+6||b.x>P.b[2]-b.r-6||b.y>P.b[3]-b.r-6||b.y<this.ry){burst(b.x,b.y,'#d9a866',8);b.x=this.home[0];b.y=this.home[1];b.vx=b.vy=0;}},
+      if(b.x>s.x+15&&b.x<s.x+this.sw-15&&b.y<this.ry+this.rh+b.r+16&&b.y>this.ry){this.built=true;P.walls.splice(P.walls.indexOf(s),1);P.objs.splice(P.objs.indexOf(b),1);burst(this.slotX,this.ry+this.rh/2,'#d9a866',16);say(segs(T.bridged)[0]);this.endT=1.7;}
+      else if(Math.abs(b.x-this.slotX)>1000||b.x<P.b[0]+b.r+6||b.x>P.b[2]-b.r-6||b.y>P.b[3]-b.r-6||b.y<this.ry){burst(b.x,b.y,'#d9a866',8);b.x=this.home[0];b.y=this.home[1];b.vx=b.vy=0;say(T.boxBack);}},
     skip(){if(!this.built){this.built=true;const s=this.slot;P.walls.splice(P.walls.indexOf(s),1);const i=P.objs.indexOf(this.box);if(i>=0)P.objs.splice(i,1);}},
     goal(){return this.built?null:this.box;}});
   /* pilen till något norr om ån går via bron */
@@ -1161,7 +1173,7 @@ function buildStory(P,q,name,L){
     const cst=colorStep(T.color,'#ffffff');
     A(goTo({text:T.post.box,icon:['box'],col:'#1d7afc',draw:b=>{g.fillStyle='#fff';g.fillRect(b.cx-50,b.cy-12,100,14);},done:()=>{q.carry={col:cst.col[0],shape:null};}}));
     A(cst);
-    A(bom({text:'',n:L>=5?2:1}),4);
+    A(bom({text:T.post.road,n:L>=5?2:1}),4);
     {const d=digitStep(T.post.house),d0=d.done;A(d);}
     A(letterStep(T.post.letter),5);
   }else if(name==='apple'){
@@ -1177,8 +1189,8 @@ function buildStory(P,q,name,L){
     A(gates({text:T.gates,n:L>=5?4:3}));
     A(letterStep(T.tre.letter));
     A(lamps({text:T.tre.lamps+' '+T.look,len:L>=5?3:2}),4);
-    A(digitStep('',null),5);
-    A(goTo({text:T.tre.chest,icon:['star'],col:'#b98a4e',draw:b=>{g.fillStyle='#ffd400';g.strokeStyle='#b07a00';g.lineWidth=5;starPath(g,b.cx,b.cy,50);g.fill();g.stroke();}}));
+    A(digitStep(T.tre.lock,null),5);
+    A(goTo({text:T.tre.chest,icon:['star'],col:'#b98a4e',noPre:true,draw:b=>{g.fillStyle='#ffd400';g.strokeStyle='#b07a00';g.lineWidth=5;starPath(g,b.cx,b.cy,50);g.fill();g.stroke();}}));
   }else if(name==='fire'){
     q.intro=T.fire.intro;q.endText=T.fire.end;q.veh='fire';
     const hp=ANCH[1],house={x:hp[0]-120,y:hp[1]-110,w:240,h:220,hgt:90,col:'#d96b5b',top:'#7a3b34',roof:true};used[1]=2;P.walls.push(house);q.fire=1;q.fireAt={x:hp[0],y:hp[1],h:100};
@@ -1197,8 +1209,8 @@ function buildStory(P,q,name,L){
     q.intro=T.pol.intro;q.endText=T.pol.end;q.veh='police';
     const bp=ANCH[3],bunny={id:'rabbit',key:'bunny',x:bp[0],y:bp[1]};used[3]=2;q.npcs.push(bunny);
     A(goTo({text:T.pol.ask,icon:['face','rabbit'],at:[bp[0],bp[1]-150],hide:true,after:T.pol.stolen,wait:2.6,on:()=>{},done:()=>{q.speaker='bunny';}}));
-    A(gates({text:T.pol.trail+' '+T.gates,n:3}),4);
-    A({text:T.pol.chase,icon:['face','thief'],slow:1e9,
+    {const gs=gates({text:T.pol.trail+' '+T.gates,n:3});gs.noPre=true;A(gs,4);}
+    A({text:T.pol.chase,icon:['face','thief'],slow:1e9,noPre:true,
       setup(p){q.speaker=null;const a=ANCH.reduce((b,c)=>Math.hypot(c[0]-p.x,c[1]-p.y)>Math.hypot(b[0]-p.x,b[1]-p.y)?c:b);const th=q.thief=mkCar(a[0],a[1],0,'racer','#5b6472',{av:'#8a8f9a'});G.cars.push(th);q.npcs.push({id:'thief',key:'thief',car:th});},
       update(dt,p){const th=q.thief;if(Math.hypot(th.x-p.x,th.y-p.y)<p.r+th.r+34){q.caught=true;th.speed=0;burst(th.x,th.y,'#ffffff',12);storyStepDone();}},
       skip(){q.caught=true;q.thief.speed=0;},
@@ -1236,7 +1248,7 @@ function planSeqDraw(){const q=planQ()||(G.play&&G.play.q),box=$('planSeq');box.
   for(let i=0;i<6;i++){const s=document.createElement('span');s.textContent=i<q.seq.length?PDIR[q.seq[i]][2]:'';if(q.run&&i===q.run.i)s.className='cur';box.appendChild(s);}}
 function planStep(q){const r=q.run,d=PDIR[q.seq[r.i]],to=[q.car[0]+d[0],q.car[1]+d[1]];
   r.from=q.car.slice();r.to=to;r.t=0;q.dir=q.seq[r.i];r.blocked=to[0]<0||to[0]>3||to[1]<0||to[1]>2||q.puz.b.some(b=>b[0]===to[0]&&b[1]===to[1]);planSeqDraw();}
-function planFail(q){wrong(q,T.planNo);q.car=q.puz.s.slice();q.seq=[];q.run=null;q.dir=0;planSeqDraw();}
+function planFail(q){wrong(q,q.mist>=1?T.planNo+' '+T.planHow:T.planNo);q.car=q.puz.s.slice();q.seq=[];q.run=null;q.dir=0;planSeqDraw();}
 function planTick(dt){
   const q=planQ();if(q&&q.run){const r=q.run;r.t+=dt/.5;
     if(r.t>=1){if(r.blocked){snd.thud();planFail(q);}
@@ -1269,7 +1281,7 @@ function toMenu(){
   if(G.mode==='race'&&G.race&&G.race.free&&G.race.drift>save.drift){save.drift=Math.floor(G.race.drift);store();}
   G.mode='menu';window.__mode='menu';applyView();snd.engine(0,false);snd.skid(0);snd.horn(false);
   $('menu').classList.remove('hide');$('end').classList.add('hide');$('hud').classList.add('hide');$('pads').classList.add('hide');
-  $('qbar').classList.add('hide');$('plan').classList.add('hide');$('steer').classList.remove('pulse');$('places').classList.add('hide');$('settings').classList.add('hide');hush();drawRecords();drawMenu();checkUnlocks(true);
+  $('qbar').classList.add('hide');$('plan').classList.add('hide');$('steer').classList.remove('pulse');$('places').classList.add('hide');$('settings').classList.add('hide');hush();drawRecords();drawMenu();if(!checkUnlocks(true)&&(G.homeN=(G.homeN|0)+1)%4===1)say(T.hello);
 }
 function showEnd(title,lines){
   $('endTitle').textContent=title;const box=$('endLines');box.textContent='';
@@ -1330,7 +1342,8 @@ function updateRace(dt){
   for(const a of R.arch){const on=((p.si-a.i+N)%N)<10;if(on&&!a.in&&go&&!R.done)say(NUM[a.n]);a.in=on;}
   stepPlayer(p,dt,go&&!R.done,1);
   p.x=clamp(p.x,40,WW-40);p.y=clamp(p.y,40,WH-40);
-  const t=TR[p.si];R.wrong=go&&!R.done&&(lost||nr.d>HW+160||((Math.cos(p.h)*t.tx+Math.sin(p.h)*t.ty)<-.35&&p.speed>60));
+  const t=TR[p.si];R.wrongT=R.wrong?(R.wrongT||0)+dt:0;if(R.wrongT>2.5&&!(R.backT>0)){R.backT=16;say(T.back);}if(R.backT>0)R.backT-=dt;
+  R.wrong=go&&!R.done&&(lost||nr.d>HW+160||((Math.cos(p.h)*t.tx+Math.sin(p.h)*t.ty)<-.35&&p.speed>60));
   if(p.drifting&&!p.off&&go&&!R.done)R.drift+=p.slip*dt*.08;
   for(const b of R.bots){
     const ni=nearestWin(b.x,b.y,b.si);b.prog+=((ni-b.si+N*1.5)%N)-N/2;b.si=ni;
@@ -1364,7 +1377,7 @@ function endRace(){
   save.fun=(save.fun|0)+1;store();
   const lines=[['TID '+fmtTime(R.time)],['● '+R.stars+' MYNT']];if(!save.few)lines.push(['DRIFT '+Math.floor(R.drift)+' POÄNG']);
   if(newBest)lines.push(['NYTT REKORD!',1]);else if(newDrift)lines.push(['NYTT DRIFTREKORD!',1]);
-  showEnd(driver()+' KOM '+ord+'!',lines);say(T.place[R.place-1]);
+  showEnd(driver()+' KOM '+ord+'!',lines);say(T.place[R.place-1]+((save.fun|0)>=2?'':' '+T.againBtn));
 }
 
 function botFoot(c,dt,active){
@@ -1425,7 +1438,7 @@ function updateFoot(dt){
 function endFoot(){
   const F=G.foot,won=F.me>F.them;
   if(won){save.wins++;confetti();}save.fun=(save.fun|0)+1;store();
-  showEnd(won?driver()+' VANN!':'BRA KÄMPAT!',[[F.me+' – '+F.them],won?['ROBOTARNA FÅR ÖVA MER!',1]:['FÖRSÖK IGEN!',1]]);say(won?T.won:T.fought);
+  showEnd(won?driver()+' VANN!':'BRA KÄMPAT!',[[F.me+' – '+F.them],won?['ROBOTARNA FÅR ÖVA MER!',1]:['FÖRSÖK IGEN!',1]]);say((won?T.won:T.fought)+((save.fun|0)>=2?'':' '+T.againBtn));
 }
 
 const hudCache=['','',''];
@@ -1619,7 +1632,10 @@ function drawMenu(){
 function checkUnlocks(announce){
   let nw=null;VLIST.forEach(v=>{if(v[2]&&save.stars>=v[2]&&!save.seen.includes(v[0])){save.seen.push(v[0]);nw=v;}});
   if(nw){store();if(announce){say(T.unlock[nw[0]]);$('newCar').textContent='NY BIL: '+nw[1]+'!';$('newCar').classList.remove('hide');}}
+  return !!nw;
 }
+/* första trycket i garaget efter att appen öppnats: föraren hälsar */
+document.addEventListener('pointerdown',function hi(e){document.removeEventListener('pointerdown',hi,true);if(G.mode==='menu'&&!e.target.closest('.worlds')){snd.init();setTimeout(()=>{if(G.mode==='menu'&&!document.body.classList.contains('talking'))say(T.hello);},350);}},true);
 function drawRecords(){
   const box=$('rec');box.textContent='';
   const add=t=>{const s=document.createElement('span');s.textContent=t;box.appendChild(s);};
@@ -1632,7 +1648,7 @@ const soundBtn=$('bSound');const soundLbl=()=>{soundBtn.textContent=save.muted?'
 soundBtn.addEventListener('click',()=>{save.muted=!save.muted;if(save.muted)hush();store();snd.init();snd.mute(save.muted);soundLbl();});
 $('goRace').addEventListener('click',()=>{nameIn.blur();snd.init();startRace();});
 const startPlace=pl=>{save.place=pl;store();$('places').classList.add('hide');if(pl===0)startRace(true);else if(pl===2)startFoot(true);else startPlay(['','lek','','strand','sno','stad'][pl]);};
-$('goFree').addEventListener('click',()=>{snd.init();$('places').classList.remove('hide');});
+$('goFree').addEventListener('click',()=>{snd.init();$('places').classList.remove('hide');say(T.where);});
 $('closePlaces').addEventListener('click',()=>$('places').classList.add('hide'));
 document.querySelectorAll('.places button').forEach(b=>b.addEventListener('click',()=>{snd.init();startPlace(+b.dataset.p);}));
 holdBtn($('openSet'),800,()=>{$('settings').classList.remove('hide');drawRecords();});
