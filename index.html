@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BILSPEL</title>
-<meta name="claude:search" content="Ett bilspel för små barn på telefon, sett ovanifrån. Man väljer racerbil eller monstertruck och färg, skriver sitt namn och kör med stora knappar: styr, gas, backa, drift och tuta. Två världar: racing mot andra bilar på en bana med stjärnor, och bilfotboll mot robotar. Svårighetsnivå, antal robotar och kameravinkel går att välja, liksom antal varv och fri körning utan tävling. Går inte att förlora på krockar. Car game, racing game, car football, kids game.">
+<meta name="claude:search" content="Ett bilspel för små barn på telefon, sett ovanifrån. Man väljer racerbil eller monstertruck och färg, skriver sitt namn och kör med stora knappar: styr, gas, backa, drift och tuta. Två världar: racing mot andra bilar på en bana med stjärnor, och bilfotboll mot robotar. Svårighetsnivå, antal robotar och kameravinkel går att välja, liksom fart, antal varv och fri körning utan tävling. Går inte att förlora på krockar. Car game, racing game, car football, kids game.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#49a84f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -125,6 +125,8 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
       <div class="blk">
         <span class="lbl">SVÅRIGHET</span>
         <div class="seg" id="segDiff"><button type="button" data-v="0">LÄTT</button><button type="button" data-v="1">MELLAN</button><button type="button" data-v="2">SVÅR</button></div>
+        <span class="lbl">FART</span>
+        <div class="seg" id="segSpeed"><button type="button" data-v="0">LUGN</button><button type="button" data-v="1">MELLAN</button><button type="button" data-v="2">SNABB</button></div>
         <span class="lbl">KAMERA</span>
         <div class="seg" id="segView"><button type="button" data-v="0">BAKOM</button><button type="button" data-v="1">3D</button><button type="button" data-v="2">OVANIFRÅN</button></div>
         <span class="lbl">VÄLJ VÄRLD</span>
@@ -170,10 +172,11 @@ const up=s=>String(s).toLocaleUpperCase('sv');
 
 /* ---------- sparat ---------- */
 const KEY='bilspel-v1';
-const save={name:'ELLIOT',veh:'racer',color:'#e63946',best:0,stars:0,drift:0,wins:0,muted:false,diff:0,view:0,mates:0,robots:1,laps:3,bestL:{}};
+const save={name:'ELLIOT',veh:'racer',color:'#e63946',best:0,stars:0,drift:0,wins:0,muted:false,diff:0,view:0,mates:0,robots:1,laps:3,bestL:{},speed:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
 save.diff=clamp(save.diff|0,0,2);save.view=clamp(save.view|0,0,2);save.mates=clamp(save.mates|0,0,2);save.robots=clamp(save.robots|0,1,3);save.laps=clamp(save.laps|0||3,1,5);if(!save.bestL||typeof save.bestL!=='object')save.bestL={};if(save.best&&!save.bestL[3])save.bestL[3]=save.best;
+save.speed=clamp(save.speed|0,0,2);const SPD=()=>[.6,.8,1][save.speed];
 const driver=()=>save.name.trim()||'FÖRARE';
 
 /* ---------- canvas ---------- */
@@ -355,7 +358,7 @@ function startRace(free){
   const grid=(k,lane)=>{const s=TR[(N-k)%N];return [s.x+s.nx*lane,s.y+s.ny*lane,Math.atan2(s.ty,s.tx)];};
   const others=COLORS.filter(c=>c!==save.color);
   const a=grid(8,85),p=mkCar(a[0],a[1],a[2],save.veh,save.color,{isP:true,si:N-8,prog:-8});
-  const D=[.78,1,1.18][save.diff];
+  const D=[.78,1,1.18][save.diff]*SPD();
   const bots=[[8,-85,440],[17,85,410],[17,-85,380]].map((b,i)=>{const q=grid(b[0],b[1]);return mkCar(q[0],q[1],q[2],i===1?'truck':'racer',others[i],{si:N-b[0],prog:-b[0],lane:b[1]*.8,base:b[2]*D,fin:false});});
   const stars=[];for(let i=18;i<N-6;i+=13){const s=TR[i],l=Math.sin(i*1.7)*HW*.55;stars.push({x:s.x+s.nx*l,y:s.y+s.ny*l,t:0});}
   if(free)bots.length=0;
@@ -373,9 +376,9 @@ function kickoff(){
 function startFoot(){
   const p=mkCar(0,0,0,save.veh,save.color,{isP:true});
   const robotCol=save.color==='#23262d'?'#7d8594':'#3a3f4b';
-  const D=[.45,.85,1.3][save.diff],bots=[];
+  const D=[.45,.85,1.3][save.diff]*(.5+.5*SPD()),bots=[];
   const mp=[[FW*.14,FH*.3],[FW*.14,FH*.7]],rp=[[FW*.72,FH*.5],[FW-260,FH*.5],[FW*.66,FH*.22]];
-  for(let i=0;i<save.mates;i++)bots.push(mkCar(0,0,0,(i===0)===(save.veh==='truck')?'racer':'truck',save.color,{att:1,base:320,mate:true,kx:mp[i][0],ky:mp[i][1],kh:0}));
+  for(let i=0;i<save.mates;i++)bots.push(mkCar(0,0,0,(i===0)===(save.veh==='truck')?'racer':'truck',save.color,{att:1,base:320*(.5+.5*SPD()),mate:true,kx:mp[i][0],ky:mp[i][1],kh:0}));
   for(let i=0;i<save.robots;i++)bots.push(mkCar(0,0,0,i===1?'truck':'racer',robotCol,{att:-1,base:[255,230,240][i]*D,robot:true,keeper:i===1,kx:rp[i][0],ky:rp[i][1],kh:Math.PI}));
   G.player=p;G.cars=[p].concat(bots);
   G.foot={ball:{x:0,y:0,vx:0,vy:0,r:46,spin:0},bots,me:0,them:0,pause:1.2,scored:false,done:false,banner:null,robotCol};
@@ -408,11 +411,11 @@ function stepPlayer(p,dt,active,mul){
   let fx=Math.cos(p.h),fy=Math.sin(p.h);
   const v0=p.vx*fx+p.vy*fy,spd=Math.hypot(p.vx,p.vy);
   const drifting=drift&&spd>130;
-  p.h+=(drifting?3.4:2.5)*steer*clamp(Math.abs(v0)/200,0,1)*(v0<-5?-1:1)*dt;
+  p.h+=(drifting?3.4:2.5)*(save.speed===0?.85:1)*(p.steerV/.45)*clamp(Math.abs(v0)/200,0,1)*(v0<-5?-1:1)*dt;
   fx=Math.cos(p.h);fy=Math.sin(p.h);
   let vF=p.vx*fx+p.vy*fy,vL=-p.vx*fy+p.vy*fx;
-  const max=st.max*mul*(p.off?st.grass:1);
-  if(gas)vF+=st.acc*dt;else if(rev)vF-=st.acc*.9*dt;else vF*=Math.exp(-.9*dt);
+  const k=SPD(),acc=st.acc*(.45+.55*k),max=st.max*mul*k*(p.off?(save.speed===0?Math.max(st.grass,.78):st.grass):1);
+  if(gas)vF+=acc*dt;else if(rev)vF-=acc*.9*dt;else vF*=Math.exp(-.9*dt);
   if(vF>max)vF+=(max-vF)*Math.min(1,4*dt);
   if(vF<-max*.4)vF=-max*.4;
   vL*=Math.exp(-(drifting?1.2:8)*dt);
@@ -680,7 +683,7 @@ $('toMenu').addEventListener('click',toMenu);
 $('again').addEventListener('click',()=>{snd.init();if(G.last==='foot')startFoot();else startRace(G.last==='free');});
 function seg(id,key,after){const bs=$(id).querySelectorAll('button'),upd=()=>bs.forEach(b=>b.classList.toggle('sel',+b.dataset.v===save[key]));
   bs.forEach(b=>b.addEventListener('click',()=>{save[key]=+b.dataset.v;store();upd();if(after)after();}));upd();return upd;}
-seg('segDiff','diff');const updView=seg('segView','view',applyView);
+seg('segDiff','diff');seg('segSpeed','speed');const updView=seg('segView','view',applyView);
 $('bCam').addEventListener('click',()=>{save.view=(save.view+1)%3;store();updView();applyView();});
 const LIM={mates:[0,2],robots:[1,3],laps:[1,5]},updSteps=()=>{$('nMates').textContent=save.mates;$('nRobots').textContent=save.robots;$('nLaps').textContent=save.laps;$('raceSub').textContent=save.laps+' VARV MOT ANDRA BILAR';drawRecords();};
 document.querySelectorAll('.step button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;save[k]=clamp(save[k]+(+b.dataset.d),LIM[k][0],LIM[k][1]);store();updSteps();}));updSteps();
