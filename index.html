@@ -31,21 +31,18 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 <canvas id="c"></canvas>
 
 <style>
-#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:flex-start;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 0;pointer-events:none;flex-wrap:wrap}
-.chip{background:rgba(28,34,48,.82);color:#fff;border-radius:999px;padding:5px 12px;font-size:clamp(13px,3.6vmin,20px);letter-spacing:.03em;white-space:nowrap}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:5px;align-items:flex-start;padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 0 calc(8px + env(safe-area-inset-left,0px));pointer-events:none}
+#chips{display:flex;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
+#hbtn{display:flex;gap:5px;flex:none}
+@media (orientation:portrait){#hbtn{flex-direction:column;align-items:flex-end}}
+.chip{background:rgba(28,34,48,.82);color:#fff;border-radius:999px;padding:5px 10px;font-size:clamp(12px,3.4vmin,19px);letter-spacing:.03em;white-space:nowrap}
 .chip.name{background:var(--sun);color:var(--ink)}
 #hud .sp{flex:1}
-#hud button{pointer-events:auto;background:rgba(255,255,255,.9);border-radius:999px;padding:5px 12px;font-size:clamp(12px,3.2vmin,18px)}
+#hud button{pointer-events:auto;background:rgba(255,255,255,.92);border-radius:999px;padding:8px 12px;font-size:clamp(12px,3.2vmin,17px);min-height:34px}
 </style>
 <div id="hud" class="hide">
-  <span class="chip name" id="hName"></span>
-  <span class="chip" id="hA"></span>
-  <span class="chip" id="hB"></span>
-  <span class="chip" id="hC"></span>
-  <span class="sp"></span>
-  <button id="bCam" type="button">KAMERA</button>
-  <button id="bSound" type="button">LJUD PÅ</button>
-  <button id="bMenu" type="button">MENY</button>
+  <div id="chips"><span class="chip name" id="hName"></span><span class="chip" id="hA"></span><span class="chip" id="hB"></span><span class="chip" id="hC"></span></div>
+  <div id="hbtn"><button id="bCam" type="button">KAMERA</button><button id="bMenu" type="button">MENY</button></div>
 </div>
 
 <style>
@@ -56,7 +53,7 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 <div id="banner" class="hide"><b id="banT"></b><i id="banS"></i></div>
 
 <style>
-#pads{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#pads{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));pointer-events:none}
 #steer{display:flex;gap:8px;pointer-events:auto;padding:14px 14px 0 0}
 #pads.few{--b:clamp(76px,24vmin,132px)}
 #pads.few #kRev,#pads.few #kDrift,#pads.auto #kGas{display:none}
@@ -81,9 +78,17 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 </div>
 
 <style>
-.ov{position:fixed;inset:0;display:grid;place-items:center;padding:10px;background:rgba(20,60,30,.45);overflow:auto;touch-action:pan-y}
-.card{background:var(--paper);border-radius:26px;border:5px solid var(--ink);box-shadow:0 10px 0 rgba(0,0,0,.3);padding:14px 16px;width:min(680px,100%);display:grid;gap:10px}
-.card h1{margin:0;font-size:clamp(26px,7vmin,44px);text-align:center;letter-spacing:.04em;line-height:1}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));background:rgba(20,60,30,.45);overflow:auto;touch-action:pan-y}
+.card{background:var(--paper);border-radius:22px;border:4px solid var(--ink);box-shadow:0 8px 0 rgba(0,0,0,.3);padding:10px 12px;width:min(680px,100%);display:grid;gap:8px;min-width:0}
+.top{display:flex;align-items:center;gap:8px}.top h1{flex:1}
+.top button{background:#fff;border:3px solid var(--ink);border-radius:12px;min-width:44px;height:44px;font-size:22px;padding:0 10px}.top button.done{background:var(--go);color:#fff;font-size:18px}
+.top .chip{font-size:14px;padding:5px 10px}
+.worlds{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding-bottom:6px}
+@media (orientation:landscape){.worlds{grid-template-columns:repeat(4,1fr)}}
+.places{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:6px}
+.places button{color:#fff;border:4px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);min-height:clamp(64px,22vmin,110px);font-size:clamp(13px,3.8vmin,20px);padding:4px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.wide{background:#fff;border:3px solid #c9c2ad;border-radius:12px;padding:9px;font-size:15px}
+.card h1{margin:0;font-size:clamp(20px,6vmin,34px);text-align:center;letter-spacing:.04em;line-height:1}
 .card h1 span{color:var(--stop)}
 .cols{display:grid;gap:10px}
 @media (orientation:landscape) and (min-width:560px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
@@ -91,22 +96,23 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 .lbl{font-size:13px;opacity:.7;letter-spacing:.08em}
 #nameIn{width:100%;border:4px solid var(--ink);border-radius:14px;padding:6px 12px;font-size:clamp(22px,6vmin,32px);background:#fff;text-align:center;letter-spacing:.08em;user-select:text;-webkit-user-select:text}
 .veh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media (orientation:landscape){.veh{grid-template-columns:repeat(6,1fr)}}
 .veh button{background:#fff;border:4px solid #c9c2ad;border-radius:14px;padding:2px 2px 5px;display:grid;justify-items:center;font-size:11px;min-width:0}
 .veh button.lock{background:#eee6d2;font-size:14px}
 #newCar{background:var(--sun);border:3px solid var(--ink);border-radius:12px;padding:6px;text-align:center;font-size:16px}
-#segPlace{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
-#segPlace button{font-size:12px}
+
 .veh button.sel{border-color:var(--ink);background:#ffe9a8}
-.veh canvas{width:100%;height:auto}
+.veh canvas{width:100%;height:auto;max-height:17vh;object-fit:contain}
 .cols8{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.cols8{max-width:420px;width:100%;justify-self:center}
 .cols8 button{aspect-ratio:1;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #c9c2ad}
 .cols8 button.sel{box-shadow:0 0 0 4px var(--ink)}
-.big{border-radius:18px;padding:12px 10px;font-size:clamp(20px,5.5vmin,30px);color:#fff;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+.big{border-radius:18px;padding:clamp(10px,4vmin,22px) 6px;font-size:clamp(17px,5vmin,28px);color:#fff;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
 .big.race{background:var(--stop)}.big.free{background:var(--sky)}.big.quest{background:#8b5cf6}.big.foot{background:var(--go)}.big.plain{background:#fff;color:var(--ink)}
 .big small{display:block;font-size:.5em;opacity:.9;font-weight:600}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
-.seg button{background:#fff;border:3px solid #c9c2ad;border-radius:12px;padding:7px 2px;font-size:14px}
+.seg button{background:#fff;border:3px solid #c9c2ad;border-radius:12px;padding:10px 2px;font-size:14px}
 .seg button.sel{border-color:var(--ink);background:#ffe9a8}
 .step{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #c9c2ad;border-radius:12px;padding:4px 6px 4px 12px;font-size:14px}
 .step span{flex:1}.step b{min-width:1.2em;text-align:center;font-size:22px}
@@ -115,19 +121,35 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 .rec span{background:#fff;border-radius:999px;padding:3px 10px;border:2px solid #c9c2ad}
 </style>
 <div class="ov" id="menu">
+  <div class="card main">
+    <div class="top"><span class="chip name" id="mName"></span><h1>BIL<span>SPEL</span></h1><span class="chip" id="mStars"></span><button type="button" id="openSet" aria-label="INSTÄLLNINGAR">⚙</button></div>
+    <div class="veh" id="vehs"></div>
+    <div id="newCar" class="hide"></div>
+    <div class="cols8" id="cols"></div>
+    <div class="worlds">
+      <button type="button" class="big quest" id="goQuest">UPPDRAG</button>
+      <button type="button" class="big race" id="goRace">RACING</button>
+      <button type="button" class="big free" id="goFree">FRI KÖRNING</button>
+      <button type="button" class="big foot" id="goFoot">FOTBOLL</button>
+    </div>
+  </div>
+</div>
+<div class="ov hide" id="places">
   <div class="card">
-    <h1>BIL<span>SPEL</span></h1>
+    <div class="top"><h1>VAR VILL DU KÖRA?</h1><button type="button" id="closePlaces" aria-label="TILLBAKA">✕</button></div>
+    <div class="places">
+      <button type="button" data-p="1" style="background:#5b6271">LEKPLATS</button><button type="button" data-p="3" style="background:#d9b45f">STRAND</button><button type="button" data-p="4" style="background:#8fb8d8">SNÖ</button>
+      <button type="button" data-p="5" style="background:#3f4652">STAD</button><button type="button" data-p="0" style="background:#e63946">BANAN</button><button type="button" data-p="2" style="background:#2fb344">FOTBOLLSPLAN</button>
+    </div>
+  </div>
+</div>
+<div class="ov hide" id="settings">
+  <div class="card">
+    <div class="top"><h1>INSTÄLLNINGAR</h1><button type="button" id="closeSet" class="done">KLAR</button></div>
     <div class="cols">
       <div class="blk">
-        <label class="lbl" for="nameIn">FÖRARE – TRYCK FÖR ATT BYTA NAMN</label>
+        <label class="lbl" for="nameIn">FÖRARENS NAMN</label>
         <input id="nameIn" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
-        <span class="lbl">VÄLJ BIL</span>
-        <div class="veh" id="vehs"></div>
-        <div id="newCar" class="hide"></div>
-        <span class="lbl">VÄLJ FÄRG</span>
-        <div class="cols8" id="cols"></div>
-      </div>
-      <div class="blk">
         <span class="lbl">SVÅRIGHET</span>
         <div class="seg" id="segDiff"><button type="button" data-v="0">LÄTT</button><button type="button" data-v="1">MELLAN</button><button type="button" data-v="2">SVÅR</button></div>
         <span class="lbl">FART</span>
@@ -135,15 +157,14 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
         <span class="lbl">GAS OCH KNAPPAR</span>
         <div class="seg" id="segAuto"><button type="button" data-v="1">GASAR SJÄLV</button><button type="button" data-v="0">GASKNAPP</button></div>
         <div class="seg" id="segFew"><button type="button" data-v="1">FÅ STORA KNAPPAR</button><button type="button" data-v="0">ALLA KNAPPAR</button></div>
+      </div>
+      <div class="blk">
         <span class="lbl">KAMERA</span>
         <div class="seg" id="segView"><button type="button" data-v="0">BAKOM</button><button type="button" data-v="1">3D</button><button type="button" data-v="2">OVANIFRÅN</button></div>
-        <span class="lbl">VÄLJ VÄRLD</span>
-        <button type="button" class="big quest" id="goQuest">UPPDRAG<small>TÄNK, RÄKNA OCH LÖS PROBLEM</small></button>
-        <button type="button" class="big race" id="goRace">RACING<small id="raceSub"></small></button>
+        <span class="lbl">LJUD OCH RÖST</span>
+        <button type="button" id="bSound" class="wide">LJUD PÅ</button>
+        <span class="lbl">RACING OCH FOTBOLL</span>
         <div class="step"><span>VARV I RACING</span><button type="button" data-k="laps" data-d="-1" aria-label="FÄRRE VARV">−</button><b id="nLaps"></b><button type="button" data-k="laps" data-d="1" aria-label="FLER VARV">+</button></div>
-        <button type="button" class="big free" id="goFree">FRI KÖRNING<small>KÖR SOM DU VILL, INGEN TÄVLING</small></button>
-        <div class="seg" id="segPlace"><button type="button" data-v="1">LEKPLATS</button><button type="button" data-v="3">STRAND</button><button type="button" data-v="4">SNÖ</button><button type="button" data-v="5">STAD</button><button type="button" data-v="0">BANAN</button><button type="button" data-v="2">FOTBOLLSPLAN</button></div>
-        <button type="button" class="big foot" id="goFoot">FOTBOLL<small>GÖR MÅL MOT ROBOTARNA</small></button>
         <div class="step"><span>MEDSPELARE I FOTBOLL</span><button type="button" data-k="mates" data-d="-1" aria-label="FÄRRE MEDSPELARE">−</button><b id="nMates"></b><button type="button" data-k="mates" data-d="1" aria-label="FLER MEDSPELARE">+</button></div>
         <div class="step"><span>ROBOTAR I FOTBOLL</span><button type="button" data-k="robots" data-d="-1" aria-label="FÄRRE ROBOTAR">−</button><b id="nRobots"></b><button type="button" data-k="robots" data-d="1" aria-label="FLER ROBOTAR">+</button></div>
         <div class="rec" id="rec"></div>
@@ -162,12 +183,12 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 <style>
 #card{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(46px + env(safe-area-inset-top,0px));background:#fff;border:4px solid var(--ink);border-radius:16px;padding:3px 6px;box-shadow:0 4px 0 rgba(0,0,0,.25);line-height:0}
 #card canvas{width:min(40vw,180px);height:auto}
-@media (orientation:portrait){#card{top:calc(86px + env(safe-area-inset-top,0px))}}
+@media (orientation:portrait){#card{top:calc(78px + env(safe-area-inset-top,0px))}}
 #plan{background:rgba(60,40,120,.55)}
 #plan .card{width:auto;max-width:100%}
 .planGrid{display:grid;gap:12px;align-items:center;justify-items:center}
-#planCv{width:min(88vw,480px);height:auto;border-radius:14px;border:4px solid var(--ink)}
-@media (orientation:landscape){.planGrid{grid-template-columns:auto auto}#planCv{width:min(50vw,calc(72vh*1.333),480px)}}
+#planCv{width:min(calc(100vw - 64px),calc((100vh - 330px)*1.333),480px);height:auto;border-radius:14px;border:4px solid var(--ink)}
+@media (orientation:landscape){.planGrid{grid-template-columns:auto auto}#planCv{width:min(calc(100vw - 300px),calc((100vh - 60px)*1.333),480px)}}
 .planSide{display:grid;gap:8px;justify-items:center}
 #planSeq{display:grid;grid-template-columns:repeat(6,34px);gap:4px}
 #planSeq span{height:38px;border-radius:9px;background:#fff;border:3px solid #c9c2ad;display:grid;place-items:center;font-size:22px;line-height:1}
@@ -223,14 +244,14 @@ const driver=()=>save.name.trim()||'FÖRARE';
 
 /* ---------- canvas ---------- */
 const cv=$('c'),g=cv.getContext('2d');
-let W=0,H=0,DPR=1,VW=0,VH=0,VM=0,tiltOn=false;
+let W=0,H=0,DPR=1,VW=0,VH=0,VM=0,tiltOn=false,QS=1,slowT=0,frE=.016;
 function applyView(){
   VW=window.innerWidth;VH=window.innerHeight;VM=Math.min(VW,VH);
   const dpr=window.devicePixelRatio||1,st=cv.style;
   tiltOn=!!window.__mode&&window.__mode!=='menu'&&save.view===1;
   document.body.classList.toggle('tilt',tiltOn);
-  if(tiltOn){W=VW*1.7;H=VH*1.95;st.left=(-(W-VW)/2)+'px';st.top=(VH-H)+'px';st.transformOrigin='50% 100%';st.transform='perspective('+(2.2*VH)+'px) rotateX(42deg)';DPR=Math.min(1.5,dpr);}
-  else{W=VW;H=VH;st.left='0px';st.top='0px';st.transform='none';DPR=Math.min(2,dpr);}
+  if(tiltOn){W=VW*1.7;H=VH*1.95;st.left=(-(W-VW)/2)+'px';st.top=(VH-H)+'px';st.transformOrigin='50% 100%';st.transform='perspective('+(2.2*VH)+'px) rotateX(42deg)';DPR=Math.max(.8,Math.min(1.5,dpr)*QS);}
+  else{W=VW;H=VH;st.left='0px';st.top='0px';st.transform='none';DPR=Math.max(1,Math.min(2,dpr)*QS);}
   st.width=W+'px';st.height=H+'px';cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
 }
 window.addEventListener('resize',applyView);applyView();
@@ -311,11 +332,18 @@ function fallbackSay(x,done){
   try{const vs=speechSynthesis.getVoices(),v=vs.filter(q=>/^sv/i.test(q.lang))[0];if(!v&&vs.length){done();return;}
     const u=new SpeechSynthesisUtterance(x);u.lang='sv-SE';if(v)u.voice=v;u.rate=.9;let f=false;const fin=()=>{if(!f){f=true;done();}};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);}catch(e){done();}
 }
-function hush(){talkTok++;try{if(player){player.onended=null;player.onerror=null;if(!player.paused)player.pause();}}catch(e){}try{if(canSS)speechSynthesis.cancel();}catch(e){}}
+const BUFS=new Map();let curSrc=null;
+function playBuf(id,tok,next){
+  const ac=snd.ac,go=b=>{if(tok!==talkTok)return;const n=ac.createBufferSource();n.buffer=b;n.connect(snd.master);n.onended=()=>{if(curSrc===n){curSrc=null;if(tok===talkTok)next();}};curSrc=n;n.start();};
+  const b=BUFS.get(id);if(b){go(b);return;}const a=AT.get(id);
+  try{ac.decodeAudioData(PACK.slice(a[0],a[0]+a[1]),buf=>{BUFS.set(id,buf);go(buf);},()=>{if(tok===talkTok)next();});}catch(e){next();}
+}
+function hush(){talkTok++;if(curSrc){const n=curSrc;curSrc=null;try{n.onended=null;n.stop();}catch(e){}}try{if(player){player.onended=null;player.onerror=null;if(!player.paused)player.pause();}}catch(e){}try{if(canSS)speechSynthesis.cancel();}catch(e){}}
 function say(text){
   if(!text||save.muted)return;hush();const tok=talkTok,list=segs(text);let i=0;
   const next=()=>{if(tok!==talkTok||i>=list.length)return;const x=list[i++],id=speechId(x);
-    if(player&&AT.has(id)){let moved=false;const go=()=>{if(!moved&&tok===talkTok){moved=true;next();}};
+    if(AT.has(id)&&snd.ac&&snd.ac.state==='running')playBuf(id,tok,next);
+    else if(player&&AT.has(id)){let moved=false;const go=()=>{if(!moved&&tok===talkTok){moved=true;next();}};
       player.onended=go;player.onerror=go;try{player.src=clipUrl(id);const p=player.play();if(p&&p.catch)p.catch(go);}catch(e){go();}}
     else fallbackSay(x,next);};
   next();
@@ -906,7 +934,7 @@ function toMenu(){
   if(G.mode==='foot'&&G.foot&&G.foot.free&&!G.foot.done){save.stars+=G.foot.me;store();}
   G.mode='menu';window.__mode='menu';applyView();snd.engine(0,false);snd.skid(0);snd.horn(false);
   $('menu').classList.remove('hide');$('end').classList.add('hide');$('hud').classList.add('hide');$('pads').classList.add('hide');
-  $('card').classList.add('hide');$('plan').classList.add('hide');hush();drawRecords();drawMenu();checkUnlocks(true);
+  $('card').classList.add('hide');$('plan').classList.add('hide');$('places').classList.add('hide');$('settings').classList.add('hide');hush();drawRecords();drawMenu();checkUnlocks(true);
 }
 function showEnd(title,lines){
   $('endTitle').textContent=title;const box=$('endLines');box.textContent='';
@@ -1111,7 +1139,7 @@ function render(time){
   if(menu){ay=H*.5;z=VM/1500;rot=0;}
   else if(view===1&&tiltOn){ay=H-VH*(VW>VH?.46:.57);z=clamp(VM/440,.6,1.4)*(foot?.85:1);rot=-G.cam.a-Math.PI/2;}
   else if(view===2){ay=H*.5;z=VM/(foot?1150:950);rot=0;}
-  else{ay=H*(W>H?.7:.6);z=Math.min(ay/(foot?650:600),W/(foot?900:700),1.1);rot=-G.cam.a-Math.PI/2;}
+  else{ay=H*(W>H?.7:.6);z=Math.min(ay/(foot?600:520),W/(foot?820:640),1.1);rot=-G.cam.a-Math.PI/2;}
   if(G.mode==='play'&&G.play.quest)z*=.8;
   const cr=Math.cos(rot),sr=Math.sin(rot);
   g.translate(W/2,ay);g.scale(z,z);g.rotate(rot);g.translate(-G.cam.x,-G.cam.y);
@@ -1155,7 +1183,9 @@ function render(time){
 /* ---------- loop ---------- */
 let prev=performance.now();const banC=['',''];
 function frame(now){
-  const dt=clamp((now-prev)/1000,0,.034);prev=now;const time=now/1000;
+  const raw=(now-prev)/1000,dt=clamp(raw,0,.034);prev=now;const time=now/1000;
+  /* sänker upplösningen stegvis om telefonen inte hinner med */
+  if(raw>0&&raw<.25&&G.mode!=='menu'){frE=frE*.95+raw*.05;slowT=frE>.027?slowT+raw:0;if(slowT>2&&QS>.56){QS-=.15;slowT=0;frE=.016;applyView();}}
   if(G.thudT>0)G.thudT-=dt;
   if(keys.horn!==G.hornWas){G.hornWas=keys.horn;snd.horn(keys.horn&&G.mode!=='menu',!!G.player&&(G.player.veh==='police'||G.player.veh==='fire'));}
   if(G.mode==='race'&&$('end').classList.contains('hide'))updateRace(dt);
@@ -1191,6 +1221,7 @@ function drawMenu(){
   vehBox.querySelectorAll('button').forEach((b,i)=>{const v=VLIST[i],lock=save.stars<v[2];b.classList.toggle('sel',v[0]===save.veh);b.classList.toggle('lock',lock);b.querySelector('span').textContent=lock?'★ '+v[2]:v[1];
     const c=b.querySelector('canvas').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,240,128);c.globalAlpha=lock?.28:1;c.translate(120,v[0]==='racer'||v[0]==='police'?74:88);c.scale(1.45,1.45);c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.ellipse(0,0,46,26,-.5,0,TAU);c.fill();drawCar3D(c,{veh:v[0],color:save.color,h:-.5},0,0,0,-1,.8);c.globalAlpha=1;});
   colBox.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.c===save.color));
+  $('mName').textContent=driver();$('mStars').textContent='★ '+save.stars;
 }
 function checkUnlocks(announce){
   let nw=null;VLIST.forEach(v=>{if(v[2]&&save.stars>=v[2]&&!save.seen.includes(v[0])){save.seen.push(v[0]);nw=v;}});
@@ -1207,7 +1238,12 @@ function drawRecords(){
 const soundBtn=$('bSound');const soundLbl=()=>{soundBtn.textContent=save.muted?'LJUD AV':'LJUD PÅ';};soundLbl();
 soundBtn.addEventListener('click',()=>{save.muted=!save.muted;if(save.muted)hush();store();snd.init();snd.mute(save.muted);soundLbl();});
 $('goRace').addEventListener('click',()=>{nameIn.blur();snd.init();startRace();});
-$('goFree').addEventListener('click',()=>{nameIn.blur();snd.init();const pl=save.place;if(pl===0)startRace(true);else if(pl===2)startFoot(true);else startPlay(['','lek','','strand','sno','stad'][pl]);});
+const startPlace=pl=>{save.place=pl;store();$('places').classList.add('hide');if(pl===0)startRace(true);else if(pl===2)startFoot(true);else startPlay(['','lek','','strand','sno','stad'][pl]);};
+$('goFree').addEventListener('click',()=>{snd.init();$('places').classList.remove('hide');});
+$('closePlaces').addEventListener('click',()=>$('places').classList.add('hide'));
+document.querySelectorAll('.places button').forEach(b=>b.addEventListener('click',()=>{snd.init();startPlace(+b.dataset.p);}));
+$('openSet').addEventListener('click',()=>{$('settings').classList.remove('hide');drawRecords();});
+$('closeSet').addEventListener('click',()=>{nameIn.blur();$('settings').classList.add('hide');drawMenu();});
 $('goQuest').addEventListener('click',()=>{nameIn.blur();snd.init();startPlay('quest',true);});
 document.querySelectorAll('#plan [data-d]').forEach(b=>b.addEventListener('click',()=>{snd.init();const q=planQ();if(!q||q.run||q.seq.length>=6)return;q.seq.push(+b.dataset.d);snd.tone(500,.06,'triangle',.15);planSeqDraw();}));
 $('planUndo').addEventListener('click',()=>{const q=planQ();if(!q||q.run)return;q.seq.pop();planSeqDraw();});
@@ -1221,9 +1257,9 @@ $('toMenu').addEventListener('click',toMenu);
 $('again').addEventListener('click',()=>{snd.init();if(G.last==='foot')startFoot();else startRace();});
 function seg(id,key,after){const bs=$(id).querySelectorAll('button'),upd=()=>bs.forEach(b=>b.classList.toggle('sel',+b.dataset.v===save[key]));
   bs.forEach(b=>b.addEventListener('click',()=>{save[key]=+b.dataset.v;store();upd();if(after)after();}));upd();return upd;}
-seg('segDiff','diff');seg('segAuto','auto');seg('segFew','few');seg('segPlace','place');seg('segSpeed','speed');const updView=seg('segView','view',applyView);
+seg('segDiff','diff');seg('segAuto','auto');seg('segFew','few');seg('segSpeed','speed');const updView=seg('segView','view',applyView);
 $('bCam').addEventListener('click',()=>{save.view=(save.view+1)%3;store();updView();applyView();});
-const LIM={mates:[0,2],robots:[1,3],laps:[1,5]},updSteps=()=>{$('nMates').textContent=save.mates;$('nRobots').textContent=save.robots;$('nLaps').textContent=save.laps;$('raceSub').textContent=save.laps+' VARV MOT ANDRA BILAR';drawRecords();};
+const LIM={mates:[0,2],robots:[1,3],laps:[1,5]},updSteps=()=>{$('nMates').textContent=save.mates;$('nRobots').textContent=save.robots;$('nLaps').textContent=save.laps;drawRecords();};
 document.querySelectorAll('.step button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;save[k]=clamp(save[k]+(+b.dataset.d),LIM[k][0],LIM[k][1]);store();updSteps();}));updSteps();
 drawMenu();drawRecords();checkUnlocks(false);
 window.__game={G,keys,save,startRace,startFoot,startPlay,nextQuest,updatePlay,TR,N};
