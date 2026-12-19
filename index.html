@@ -1176,7 +1176,7 @@ function buildStory(P,q,name,L){
     setup(){const S=420,t=24,px=CX-S/2,py=CY-600,gy='#8d95a3',gt='#cfd6e0',made=this.made=[];this.py=py;this.S=S;
       const W=(x,y,w,h,col,top)=>{const wl={x,y,w,h,hgt:44,col,top};P.walls.push(wl);made.push(wl);return wl;};
       W(px,py,S,t,gy,gt);W(px,py,t,S,gy,gt);W(px+S-t,py,t,S,gy,gt);W(px,py+S-t,80,t,gy,gt);W(px+S-80,py+S-t,80,t,gy,gt);this.gate=W(px+80,py+S-t,S-160,t,shade(gc,-.3),gc);
-      q.star={x:CX,y:py+S/2,on:true};this.open=false;const sp=shuffle([[CX+600,CY+120],[CX-600,CY+120],[CX,CY+760]]);q.pads=cols.map((c,i)=>({cx:sp[i][0],cy:sp[i][1],r:112,col:c[0],i}));},
+      q.star={x:CX,y:py+S/2,on:true};this.open=false;const sp=shuffle(o.spots||[[CX+600,CY+120],[CX-600,CY+120],[CX,CY+760]]);q.pads=cols.map((c,i)=>({cx:sp[i][0],cy:sp[i][1],r:112,col:c[0],i}));},
     update(dt,p){for(const pad of q.pads)if(enter(pad,p,dt)&&!this.open){if(pad.i===0){this.open=true;q.t=20;P.walls.splice(P.walls.indexOf(this.gate),1);snd.star();burst(CX,this.py+this.S,'#ffffff',14);say(T.open);}else{pad.tried=true;this.m++;wrong(q);}}
       if(q.star&&q.star.on&&Math.hypot(q.star.x-p.x,q.star.y-p.y)<p.r+70){q.star.on=false;burst(q.star.x,q.star.y,'#ffd400',12);storyStepDone();}},
     ground(){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(CX-this.S/2,this.py,this.S,this.S);for(const pad of q.pads){disc(g,pad.cx,pad.cy,pad.r+14,'#1c2230');disc(g,pad.cx,pad.cy,pad.r,pad.tried?'#b8bec9':this.open&&pad.i===0?shade(pad.col,-.3):pad.col);}},
@@ -1229,7 +1229,7 @@ function buildStory(P,q,name,L){
     const hp=ANCH[1],house={x:hp[0]-120,y:hp[1]-110,w:240,h:220,hgt:90,col:'#d96b5b',top:'#7a3b34',roof:true};used[1]=2;P.walls.push(house);q.fire=1;q.fireAt={x:hp[0],y:hp[1],h:100};
     q.npcs.push({id:'cat',key:'cat',x:hp[0]+190,y:hp[1]+150});
     A(gates({text:T.gates,n:3}),4);
-    A(bom({text:T.fire.tap,n:1}),5);
+    A(bom({text:T.fire.tap,n:1,spots:[[CX-600,CY+120],[CX,CY+760],[CX-420,CY+560]]}),5);
     A(collect({text:T.fire.water+' '+NUM[n1],kind:'drop',n:n1}));
     A({text:T.fire.spray,icon:['fire'],slow:8,
       update(dt,p){if(ticking(this,dt))return;const d=Math.hypot(p.x-q.fireAt.x,p.y-q.fireAt.y);
@@ -1241,7 +1241,7 @@ function buildStory(P,q,name,L){
   }else{
     q.intro=T.pol.intro;q.endText=T.pol.end;q.veh='police';
     const bp=ANCH[3],bunny={id:'rabbit',key:'bunny',x:bp[0],y:bp[1]};used[3]=2;q.npcs.push(bunny);
-    A(goTo({text:T.pol.ask,icon:['face','rabbit'],at:[bp[0],bp[1]-150],hide:true,after:T.pol.stolen,wait:2.6,on:()=>{},done:()=>{q.speaker='bunny';}}));
+    A(goTo({text:T.pol.ask,icon:['face','rabbit'],at:[bp[0],bp[1]],r:190,col:'#ffe9a8',after:T.pol.stolen,wait:2.6,done:()=>{q.speaker='bunny';}}));
     {const gs=gates({text:T.pol.trail+' '+T.gates,n:3});gs.noPre=true;A(gs,4);}
     A({text:T.pol.chase,icon:['face','thief'],slow:1e9,noPre:true,
       setup(p){q.speaker=null;const a=ANCH.reduce((b,c)=>Math.hypot(c[0]-p.x,c[1]-p.y)>Math.hypot(b[0]-p.x,b[1]-p.y)?c:b);const th=q.thief=mkCar(a[0],a[1],0,'racer','#5b6472',{av:'#8a8f9a'});G.cars.push(th);q.npcs.push({id:'thief',key:'thief',car:th});},
@@ -1258,7 +1258,7 @@ function buildStory(P,q,name,L){
       skip(){q.speaker=null;q.freeze=0;q.friend=true;hush();},
       goal(){return this.k<0?q.thief:null;}});
     A(colorStep(T.pol.hid,'#b98a4e'),5);
-    A(goTo({text:T.pol.back,icon:['face','rabbit'],at:[bp[0],bp[1]-150],hide:true,done:()=>{q.speaker='bunny';q.carry=null;}}));
+    A(goTo({text:T.pol.back,icon:['face','rabbit'],at:[bp[0],bp[1]],r:190,col:'#ffe9a8',done:()=>{q.speaker='bunny';q.carry=null;}}));
   }
   q.two=two;q.steps=steps;
 }
