@@ -85,6 +85,7 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 .card.main{background:#e6eaf0;position:relative;padding-top:20px}
 .card.main::before{content:"";position:absolute;left:0;right:0;top:0;height:11px;border-radius:17px 17px 0 0;background:repeating-linear-gradient(45deg,#ffd400 0 14px,#1c2230 14px 28px)}
 .gRow{display:grid;gap:8px;align-items:center}
+@media (orientation:landscape) and (max-height:430px){.card.main{gap:5px;padding:17px 10px 5px}.card.main .big{padding:8px 6px}.card.main .veh canvas{max-height:14vh}.card.main .top button{height:38px;min-width:38px}}
 @media (orientation:landscape){.gRow{grid-template-columns:auto 1fr}.avs{grid-template-columns:repeat(6,46px)!important}}
 .avs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .avs button{background:#fff;border:3px solid #c9c2ad;border-radius:50%;aspect-ratio:1;padding:0;width:100%;max-width:62px;justify-self:center;overflow:hidden}
@@ -371,14 +372,14 @@ const T={go:'Kör!',goal:'Mål!',robots:'Robotarna gjorde mål.',won:'Du vann!',
     hid:c=>'Nallen ligger i det '+c+' garaget.',back:'Nu lämnar vi tillbaka nallen tillsammans. Kör till kaninen.',end:'Kaninen blir glad. Nu är alla kompisar!'},
   unlock:{police:'Du har låst upp polisbilen!',fire:'Du har låst upp brandbilen!',tractor:'Du har låst upp traktorn!',ice:'Du har låst upp glassbilen!'}};
 const canSS='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
-let PACK=null,talkTok=0,player=null;const AT=new Map(),URLS=new Map();
+let PACK=null,talkTok=0,player=null,clipState=0,waiting=null;const AT=new Map(),URLS=new Map();
 try{player=new Audio();}catch(e){}
 function speechId(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return('0000000'+h.toString(16)).slice(-8)+t.length.toString(36);}
 function norm(x){x=x.trim().toLowerCase();return x?x[0].toUpperCase()+x.slice(1):'';}
 function segs(text){return(String(text).match(/[^.!?]+[.!?]*/g)||[]).map(norm).filter(Boolean);}
 function clipUrl(id){let u=URLS.get(id);if(!u){const a=AT.get(id);u=URL.createObjectURL(new Blob([PACK.slice(a[0],a[0]+a[1])],{type:'audio/mpeg'}));URLS.set(id,u);}return u;}
 function fallbackSay(x,done){
-  if(AT.size||!canSS){done();return;}
+  if(AT.size||clipState!==2||!canSS){done();return;}
   try{const vs=speechSynthesis.getVoices(),v=vs.filter(q=>/^sv/i.test(q.lang))[0];if(!v&&vs.length){done();return;}
     const u=new SpeechSynthesisUtterance(x);u.lang='sv-SE';if(v)u.voice=v;u.rate=.9;let f=false;const fin=()=>{if(!f){f=true;done();}};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);}catch(e){done();}
 }
@@ -391,7 +392,9 @@ function playBuf(id,tok,next){
 function hush(){talkTok++;document.body.classList.remove('talking');if(curSrc){const n=curSrc;curSrc=null;try{n.onended=null;n.stop();}catch(e){}}try{if(player){player.onended=null;player.onerror=null;if(!player.paused)player.pause();}}catch(e){}try{if(canSS)speechSynthesis.cancel();}catch(e){}}
 function say(text,done){
   if(window.__sayLog&&text)window.__sayLog.push(text);
-  if(!text||save.muted){if(done)setTimeout(done,1200);return;}hush();const tok=talkTok,list=segs(text);let i=0;document.body.classList.add('talking');
+  if(!text||save.muted){if(done)setTimeout(done,1200);return;}
+  if(clipState===0){waiting=[text,done,performance.now()];return;}
+  hush();const tok=talkTok,list=segs(text);let i=0;document.body.classList.add('talking');
   const next=()=>{if(tok!==talkTok)return;if(i>=list.length){document.body.classList.remove('talking');if(done)done();return;}const x=list[i++],id=speechId(x);
     if(AT.has(id)&&snd.ac&&snd.ac.state==='running')playBuf(id,tok,next);
     else if(player&&AT.has(id)){let moved=false;const go=()=>{if(!moved&&tok===talkTok){moved=true;next();}};
@@ -399,10 +402,11 @@ function say(text,done){
     else fallbackSay(x,next);};
   next();
 }
+function clipsDone(st){clipState=st;const w=waiting;waiting=null;if(w&&performance.now()-w[2]<5000)say(w[0],w[1]);else if(w&&w[1])w[1]();}
 function loadClips(){
   try{Promise.all([fetch('audio/clips.json',{cache:'no-store'}).then(r=>r.ok?r.json():null),fetch('audio/all.mp3').then(r=>r.ok?r.arrayBuffer():null)]).then(([j,buf])=>{
-    if(!j||!buf||!Array.isArray(j.ids)||!Array.isArray(j.at))return;
-    j.ids.forEach((id,i)=>{const a=j.at[i];if(a&&a[0]+a[1]<=buf.byteLength)AT.set(id,a);});PACK=buf;}).catch(()=>{});}catch(e){}
+    if(!j||!buf||!Array.isArray(j.ids)||!Array.isArray(j.at)){clipsDone(2);return;}
+    j.ids.forEach((id,i)=>{const a=j.at[i];if(a&&a[0]+a[1]<=buf.byteLength)AT.set(id,a);});PACK=buf;clipsDone(AT.size?1:2);}).catch(()=>clipsDone(2));}catch(e){clipsDone(2);}
 }
 loadClips();
 /* En ensam bokstav blir ibland tyst i inspelningen, så bokstäver sägs i en hel mening när det klippet finns. */
@@ -785,7 +789,7 @@ function drawPlay(time){
       if(b[2]==='lot'){g.strokeStyle='#ffffff';g.lineWidth=6;g.beginPath();for(let i=0;i<=7;i++){const x=b[0]+60+i*90;g.moveTo(x,b[1]+60);g.lineTo(x,b[1]+230);g.moveTo(x,b[1]+530);g.lineTo(x,b[1]+700);}g.stroke();}
       if(b[2]==='park'){g.strokeStyle='#e9d7a3';g.lineWidth=46;g.lineCap='round';g.beginPath();g.moveTo(b[0]+60,b[1]+700);g.quadraticCurveTo(b[0]+380,b[1]+420,b[0]+700,b[1]+80);g.stroke();g.lineCap='butt';}}
     /* övergångsställen vid korsningarna */
-    g.fillStyle='rgba(255,255,255,.85)';for(const x of [1240,2360])for(const y of [1240]){for(let i=-3;i<=3;i++){g.fillRect(x-170+i*0-44,y+i*40-12,0,0);}
+    g.fillStyle='rgba(255,255,255,.85)';for(const x of [1240,2360])for(const y of [1240]){
       for(let i=0;i<7;i++){g.fillRect(x-232,y-150+i*46,52,26);g.fillRect(x+180,y-150+i*46,52,26);g.fillRect(x-150+i*46,y-232,26,52);g.fillRect(x-150+i*46,y+180,26,52);}}
     g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=8;g.setLineDash([50,60]);g.beginPath();
     for(const x of [150,1240,2360,3450]){g.moveTo(x,40);g.lineTo(x,PH-40);}for(const y of [150,1240,2390]){g.moveTo(40,y);g.lineTo(PW-40,y);}g.stroke();g.setLineDash([]);
@@ -1062,8 +1066,8 @@ const QSET={
     while(set.size<(lvl===1?3:4))set.add(rnd1());
     const ls=shuffle([...set]);q.n=tv;q.text=lvl===3?T.howMany:lvl===4?T.after+' '+NUM[tv]:T.digit+' '+NUM[tv];
     choiceQuest(P,q,ls.map(String),ls.indexOf(ans),2);
-    if(lvl===3){const g0=q.ground;q.ground=time=>{g0(time);const cols2=Math.min(5,tv),rows=Math.ceil(tv/5),x0=CX-(cols2-1)*33,y0=CY+200-150-(rows-1)*33;g.fillStyle='#fff';rr(g,x0-48,y0-48,(cols2-1)*66+96,(rows-1)*66+96,22);g.fill();g.strokeStyle='#1c2230';g.lineWidth=6;g.stroke();
-        for(let i=0;i<tv;i++){const ax=x0+(i%5)*66,ay=y0+Math.floor(i/5)*66;disc(g,ax,ay,26,'#e63946');disc(g,ax-8,ay-8,8,'rgba(255,255,255,.5)');}};}
+    if(lvl===3){const g0=q.ground;q.ground=time=>{g0(time);const cols2=Math.min(3,tv),rows=Math.ceil(tv/3),x0=CX-(cols2-1)*33,y0=CY+200-125-(rows-1)*66;g.fillStyle='#fff';rr(g,x0-48,y0-48,(cols2-1)*66+96,(rows-1)*66+96,22);g.fill();g.strokeStyle='#1c2230';g.lineWidth=6;g.stroke();
+        for(let i=0;i<tv;i++){const ax=x0+(i%3)*66,ay=y0+Math.floor(i/3)*66;disc(g,ax,ay,26,'#e63946');disc(g,ax-8,ay-8,8,'rgba(255,255,255,.5)');}};}
     q.card=(c,w,h)=>{if(lvl===3){const s=Math.min(30,(w-24)/tv);for(let i=0;i<tv;i++)cardApple(c,12+s*(i+.5),h/2+4,s*.38);}
       else if(lvl===4){cardText(c,String(tv),64,h/2,62);cardArrow(c,116,h/2);cardText(c,'?',232,h/2,62,'#8b5cf6');}else cardText(c,String(tv),w/2,h/2,66);};
   }
@@ -1207,7 +1211,7 @@ function buildStory(P,q,name,L){
     A(goTo({text:T.post.box,icon:['box'],col:'#1d7afc',draw:b=>{g.fillStyle='#fff';g.fillRect(b.cx-50,b.cy-12,100,14);},done:()=>{q.carry={col:cst.col[0],shape:null};}}));
     A(cst);
     A(bom({text:T.post.road,n:L>=5?2:1}),4);
-    {const d=digitStep(T.post.house),d0=d.done;A(d);}
+    A(digitStep(T.post.house));
     A(letterStep(T.post.letter),5);
   }else if(name==='apple'){
     q.intro=T.apple.intro;q.endText=T.apple.end;const set=new Set([n1]);while(set.size<3)set.add(clamp(n1+pick([-2,-1,1,2]),1,7));const ks=shuffle([...set]);
@@ -1642,6 +1646,11 @@ function drawBadges(){
     c.globalAlpha=1;});
 }
 
+/* sparade värden kan vara trasiga eller från en äldre version: laga dem i stället för att krascha */
+if(typeof save.name!=='string')save.name='ELLIOT';save.name=save.name.slice(0,10);if(!VEH[save.veh])save.veh='racer';if(!COLORS.includes(save.color))save.color=COLORS[0];if(!AVS.some(v=>v[0]===save.av))save.av='fox';
+for(const k of ['stars','drift','wins','fun','qc'])save[k]=Math.max(0,Math.floor(+save[k])||0);if(typeof save.qlast!=='string')save.qlast='';if(typeof save.slast!=='string')save.slast='';save.muted=!!save.muted;
+save.seen=save.seen.filter(v=>typeof v==='string'&&VEH[v]);if(save.stars<([0,0,9,21,36,54][Object.keys(VEH).indexOf(save.veh)]||0)&&!save.seen.includes(save.veh))save.veh='racer';
+
 /* ---------- meny ---------- */
 const nameIn=$('nameIn');nameIn.value=up(save.name);
 nameIn.addEventListener('input',()=>{const v=up(nameIn.value);if(v!==nameIn.value)nameIn.value=v;save.name=v;store();});
@@ -1715,7 +1724,7 @@ seg('segDiff','diff');seg('segAuto','auto');seg('segFew','few');seg('segSpeed','
 const LIM={mates:[0,2],robots:[1,3],laps:[1,5]},updSteps=()=>{$('nMates').textContent=save.mates;$('nRobots').textContent=save.robots;$('nLaps').textContent=save.laps;drawRecords();};
 document.querySelectorAll('.step button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;save[k]=clamp(save[k]+(+b.dataset.d),LIM[k][0],LIM[k][1]);store();updSteps();}));updSteps();
 drawMenu();drawRecords();checkUnlocks(false);
-window.__game={G,keys,save,storyStepDone,skipQuest,helpQuest,startRace,startFoot,startPlay,nextQuest,updatePlay,TR,N};
+window.__game={G,keys,save,updateRace,updateFoot,toMenu,storyStepDone,skipQuest,helpQuest,startRace,startFoot,startPlay,nextQuest,updatePlay,TR,N};
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
