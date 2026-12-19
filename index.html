@@ -398,13 +398,17 @@ function loadClips(){
     j.ids.forEach((id,i)=>{const a=j.at[i];if(a&&a[0]+a[1]<=buf.byteLength)AT.set(id,a);});PACK=buf;}).catch(()=>{});}catch(e){}
 }
 loadClips();
+/* En ensam bokstav blir ibland tyst i inspelningen, så bokstäver sägs i en hel mening när det klippet finns. */
+const hasClip=t=>segs(t).every(x=>AT.has(speechId(x)));
+const letGo=ch=>{const n='Kör till bokstaven '+ch+'.';return hasClip(n)?n:T.letter+' '+ch+'.';};
+const letName=ch=>{const n='Bokstaven '+ch+'.';return hasClip(n)?n:ch+'.';};
 /* Alla meningar spelet kan säga. Används när röstklippen skapas. */
 function allSpeech(){
   const out=new Set(),add=t=>segs(t).forEach(x=>out.add(x));
   NUM.forEach(add);[T.go,T.goal,T.robots,T.won,T.fought,T.again,T.alldown,T.need,T.help,T.invite,T.start,T.hello,T.where,T.againBtn,T.footGo,T.free,T.back,T.starIn,T.starOver,T.boxBack,T.planHow,T.enough,T.tooMany,T.gates,T.button,T.buttonC,T.open,T.bridge,T.bridged,T.look,T.order,T.lookAgain,T.plan,T.planNo,T.letter,T.name,T.digit,T.howMany,T.after].forEach(add);
   T.place.forEach(add);T.praise.forEach(add);T.seek.forEach(add);Object.values(T.area).forEach(add);COLS.forEach(c=>add(T.color(c[1])));SHAPES.forEach(s=>add(T.shape(s[1])));
   for(let n=1;n<=8;n++){add(T.apples(n));add(T.plate(n));}for(let n=2;n<=5;n++)add(T.knock(n));Object.values(T.unlock).forEach(add);
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'.split('').forEach(ch=>add(ch+'.'));
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'.split('').forEach(ch=>{add(ch+'.');add('Kör till bokstaven '+ch+'.');add('Bokstaven '+ch+'.');});
   [T.first,T.then,T.andNow].forEach(add);for(const k of ['post','apple','tre','fire','pol'])Object.values(T[k]).forEach(v=>{if(typeof v==='function')COLS.forEach(c=>add(v(c[1])));else add(v);});
   return [...out];
 }
@@ -1004,12 +1008,12 @@ const QSET={
     const word=driver().split('').filter(ch=>ABC.includes(ch)).slice(0,6),nameL=[...new Set(word)];
     if(lvl===4&&nameL.length>=2){
       /* samla bokstäverna i namnet i rätt ordning */
-      const uniq=shuffle(nameL.slice()),n=uniq.length,a0=Math.random()*TAU;q.word=word;q.pos=0;q.text=T.name+' '+T.first+' '+word[0]+'.';
+      const uniq=shuffle(nameL.slice()),n=uniq.length,a0=Math.random()*TAU;q.word=word;q.pos=0;q.text=T.name+' '+T.first+' '+letName(word[0]);
       uniq.forEach((ch,i)=>{const a=a0+i*TAU/n;q.pads.push({cx:CX+Math.cos(a)*520,cy:CY+200+Math.sin(a)*430,r:105,lb:ch,i,col:COLS[i%6][0],lit:0});});
       q.goal=()=>padC(q.pads.find(pd=>pd.lb===q.word[q.pos])||q.pads[0]);
       q.update=(dt,p)=>{for(const pad of q.pads)if(enter(pad,p,dt)){
-          if(pad.lb===q.word[q.pos]){q.pos++;pad.lit=.6;snd.star();drawCard();if(q.pos>=q.word.length){say(pad.lb+'.');questDone(1);return;}say(pad.lb+'. '+T.then+' '+q.word[q.pos]+'.');q.text=T.letter+' '+q.word[q.pos]+'.';if(q.word[q.pos]===pad.lb){pad.in=false;pad.dw=-1.6;}}
-          else softWrong(q,T.letter+' '+q.word[q.pos]+'.');}
+          if(pad.lb===q.word[q.pos]){q.pos++;pad.lit=.6;snd.star();drawCard();if(q.pos>=q.word.length){say(letName(pad.lb));questDone(1.2);return;}say(letName(pad.lb)+' '+T.then+' '+letName(q.word[q.pos]));q.text=letGo(q.word[q.pos]);if(q.word[q.pos]===pad.lb){pad.in=false;pad.dw=-1.6;}}
+          else softWrong(q,letGo(q.word[q.pos]));}
         q.hint=q.soft>=2||q.t>40?q.goal():null;};
       q.ground=()=>{for(const pad of q.pads){if(pad.lit>0)disc(g,pad.cx,pad.cy,pad.r+40,'rgba(255,255,255,.55)');disc(g,pad.cx,pad.cy,pad.r+12,'#1c2230');disc(g,pad.cx,pad.cy,pad.r,shade(pad.col,.35));}};
       q.signs=()=>q.pads.map(pad=>({x:pad.cx,y:pad.cy,h:70,txt:pad.lb+pad.lb.toLowerCase(),col:'#ffffff',big:1}));
@@ -1018,7 +1022,7 @@ const QSET={
     /* stor och liten bokstav visas alltid bredvid varandra. Nivå 1: bokstäverna i namnet. Nivå 2: fler bokstäver. Nivå 3: hela alfabetet. */
     const pool=lvl===1&&nameL.length>=3?nameL:lvl===2?[...new Set(nameL.concat('ABDEIKLMORST'.split('')))]:ABC.replace(/[QWXZ]/g,'').split(''),n=lvl===1?3:4;
     const ls=shuffle(pool.slice()).slice(0,n),ti=Math.floor(Math.random()*ls.length);
-    q.text=T.letter+' '+ls[ti]+'.';
+    q.text=letGo(ls[ti]);
     choiceQuest(P,q,ls.map(ch=>ch+ch.toLowerCase()),ti,0);
     q.card=(c,w,h)=>{cardText(c,ls[ti],w/2-34,h/2,64);cardText(c,ls[ti].toLowerCase(),w/2+40,h/2,64,'#8b5cf6');};
   },
@@ -1166,7 +1170,7 @@ function buildStory(P,q,name,L){
   const north=()=>[[CX-460,CY-700],[CX,CY-720],[CX+460,CY-700]];
   const n1=2+Math.floor(Math.random()*4),dg=1+Math.floor(Math.random()*(L>=4?9:5)),two=L>=5;
   const digitStep=(text,icon)=>{const set=new Set([dg]);while(set.size<3)set.add(1+Math.floor(Math.random()*(L>=4?9:5)));const ls=shuffle([...set]);return choose({text:text+' '+T.digit+' '+NUM[dg],icon:icon||['txt',String(dg)],opts:ls.map(n=>({lb:String(n)})),target:ls.indexOf(dg)});};
-  const letterStep=text=>{const ls=shuffle('ABDEIKLMORST'.split('')).slice(0,3),ti=Math.floor(Math.random()*3);return choose({text:text+' '+T.letter+' '+ls[ti]+'.',icon:['txt',ls[ti]+ls[ti].toLowerCase()],opts:ls.map(ch=>({lb:ch+ch.toLowerCase()})),target:ti});};
+  const letterStep=text=>{const ls=shuffle('ABDEIKLMORST'.split('')).slice(0,3),ti=Math.floor(Math.random()*3);return choose({text:text+' '+letGo(ls[ti]),icon:['txt',ls[ti]+ls[ti].toLowerCase()],opts:ls.map(ch=>({lb:ch+ch.toLowerCase()})),target:ti});};
   const colorStep=(textFn,after)=>{const cs=shuffle(COLS.slice()).slice(0,3),ti=Math.floor(Math.random()*3);const st=choose({text:textFn(cs[ti][1]),icon:['garage',cs[ti][0]],opts:cs.map(c=>({garage:true,col:c[0]})),target:ti,done:()=>{q.carry=after?{col:after,shape:null}:null;}});st.col=cs[ti];return st;};
   if(name==='post'){
     q.intro=T.post.intro;q.endText=T.post.end;
