@@ -60,6 +60,7 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 #pads.few{--b:clamp(76px,24vmin,132px)}
 #pads.few #kDrift,#pads.auto #kGas{display:none}
 #pads.few{--b:clamp(70px,21vmin,118px)}
+#resetAll{margin-top:10px;width:100%;padding:10px;border-radius:14px;border:3px solid var(--ink);background:#fff;color:#c1121f;font:inherit;font-size:13px}
 #pads{transition:opacity .25s}#pads.wait{opacity:.3}
 #pads.few #right{grid-template-columns:var(--b)}
 #steer .half,.pb{width:var(--b);height:var(--b);border-radius:24%;display:grid;place-items:center;color:#fff;border:4px solid rgba(255,255,255,.85);box-shadow:0 6px 0 rgba(0,0,0,.28);font-size:calc(var(--b)*.22);line-height:1}
@@ -201,6 +202,7 @@ body.talking .avaTalk{animation:bob .28s ease-in-out infinite alternate}
         <div class="step"><span>MEDSPELARE I FOTBOLL</span><button type="button" data-k="mates" data-d="-1" aria-label="FÄRRE MEDSPELARE">−</button><b id="nMates"></b><button type="button" data-k="mates" data-d="1" aria-label="FLER MEDSPELARE">+</button></div>
         <div class="step"><span>ROBOTAR I FOTBOLL</span><button type="button" data-k="robots" data-d="-1" aria-label="FÄRRE ROBOTAR">−</button><b id="nRobots"></b><button type="button" data-k="robots" data-d="1" aria-label="FLER ROBOTAR">+</button></div>
         <div class="rec" id="rec"></div>
+        <button type="button" id="resetAll" class="reset">BÖRJA OM FRÅN BÖRJAN (HÅLL IN)</button>
       </div>
     </div>
   </div>
@@ -277,6 +279,9 @@ const KEY='bilspel-v1';
 const save={name:'ELLIOT',veh:'racer',color:'#e63946',best:0,stars:0,drift:0,wins:0,muted:false,diff:0,view:0,mates:0,robots:1,laps:3,bestL:{},speed:0,place:1,auto:1,few:1,ql:{},qs:{},qi:0,seen:[],av:'fox',qn:{},qlast:'',fun:0,sn:{},slast:'',qc:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
+/* börja om: stjärnor, nivåer, upplåsta bilar och rekord nollas – namn, färg, förare och inställningar är kvar */
+function resetProgress(){Object.assign(save,{veh:'racer',best:0,stars:0,drift:0,wins:0,bestL:{},ql:{},qs:{},qn:{},sn:{},qi:0,seen:[],qlast:'',slast:'',fun:0,qc:0,rst:1});store();}
+if(save.rst!==1)resetProgress();
 save.diff=clamp(save.diff|0,0,2);save.view=clamp(save.view|0,0,2);save.mates=clamp(save.mates|0,0,2);save.robots=clamp(save.robots|0,1,3);save.laps=clamp(save.laps|0||3,1,5);if(!save.bestL||typeof save.bestL!=='object')save.bestL={};if(save.best&&!save.bestL[3])save.bestL[3]=save.best;
 save.speed=clamp(save.speed|0,0,2);save.place=clamp(save.place==null?1:save.place|0,0,5);save.auto=save.auto?1:0;save.few=save.few?1:0;for(const k of ['ql','qs','qn','sn'])if(!save[k]||typeof save[k]!=='object')save[k]={};if(!Array.isArray(save.seen))save.seen=[];const SPD=()=>[.6,.8,1][save.speed];
 const addStars=n=>{save.stars+=n;store();};
@@ -1783,6 +1788,7 @@ $('endQuest').addEventListener('click',()=>{snd.init();startPlay('quest',true);}
 $('card').addEventListener('click',()=>{const P=G.play,q=P&&P.q;if(q)say(q.text);else if(P&&P.task&&!P.task.done)say(T.knock(P.task.n));});
 $('goFoot').addEventListener('click',()=>{nameIn.blur();snd.init();startFoot();});
 holdBtn($('bMenu'),550,toMenu);
+holdBtn($('resetAll'),2000,()=>{resetProgress();location.reload();});
 $('toMenu').addEventListener('click',toMenu);
 $('again').addEventListener('click',()=>{snd.init();if(G.last==='foot')startFoot();else startRace();});
 function seg(id,key,after){const bs=$(id).querySelectorAll('button'),upd=()=>bs.forEach(b=>b.classList.toggle('sel',+b.dataset.v===save[key]));
