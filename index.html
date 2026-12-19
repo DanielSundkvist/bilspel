@@ -1340,7 +1340,7 @@ function drawAvatar(c,id,x,y,r){
   else if(id==='bear'){D(-30,-30,15,'#9a6a3c');D(30,-30,15,'#9a6a3c');D(-30,-30,7,'#d9b08a');D(30,-30,7,'#d9b08a');D(0,4,40,'#9a6a3c');E(0,18,19,15,'#e3c39f');eyes(15,-6,6);E(0,11,7,5,'#1c2230');smile(14,9);}
   else if(id==='rabbit'){E(-16,-38,10,24,'#e9e4dc',-.15);E(16,-38,10,24,'#e9e4dc',.15);E(-16,-38,5,17,'#f7b6c8',-.15);E(16,-38,5,17,'#f7b6c8',.15);D(0,8,37,'#e9e4dc');eyes(14,0,6);E(0,14,6,4,'#f08aa8');smile(15,9);c.fillStyle='#fff';c.fillRect(-5,24,10,9);}
   else if(id==='owl'){ears('#8a6a4a',38,-14,36,-46,12,-30);D(0,4,40,'#8a6a4a');E(0,24,26,17,'#e3c39f');D(-16,-4,16,'#fff');D(16,-4,16,'#fff');eyes(16,-4,8);c.fillStyle='#f0a020';c.beginPath();c.moveTo(-7,9);c.lineTo(7,9);c.lineTo(0,21);c.closePath();c.fill();}
-  else{const girl=id==='girl',hair=girl?'#6b3f22':'#4a2f1a';
+  else{const girl=id==='girl',hair=girl?'#f4d35e':'#e9c046';
     if(girl){D(-40,-4,14,hair);D(40,-4,14,hair);D(-34,-20,6,'#ff5fa2');D(34,-20,6,'#ff5fa2');}
     D(-38,8,6,'#f2c9a0');D(38,8,6,'#f2c9a0');D(0,5,38,'#f2c9a0');
     c.fillStyle=hair;c.beginPath();c.arc(0,3,39,Math.PI*1.02,Math.PI*1.98);c.quadraticCurveTo(14,-20,girl?-6:-36,-12);c.quadraticCurveTo(-28,-14,-39,1);c.closePath();c.fill();
