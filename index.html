@@ -61,6 +61,9 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 #pads.few #kDrift,#pads.auto #kGas{display:none}
 #pads.few{--b:clamp(70px,21vmin,118px)}
 #resetAll{margin-top:10px;width:100%;padding:10px;border-radius:14px;border:3px solid var(--ink);background:#fff;color:#c1121f;font:inherit;font-size:13px}
+#go{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;padding:12px 22px;border-radius:999px;border:4px solid var(--ink);background:var(--leaf,#2fb344);color:#fff;font:inherit;font-size:clamp(18px,5.5vmin,26px);box-shadow:0 5px 0 var(--ink);touch-action:manipulation}
+#go.hide{display:none}
+@media (orientation:portrait){#go{bottom:34vh}}
 #pads{transition:opacity .25s}#pads.wait{opacity:.3}
 #pads.few #right{grid-template-columns:var(--b)}
 #steer .half,.pb{width:var(--b);height:var(--b);border-radius:24%;display:grid;place-items:center;color:#fff;border:4px solid rgba(255,255,255,.85);box-shadow:0 6px 0 rgba(0,0,0,.28);font-size:calc(var(--b)*.22);line-height:1}
@@ -239,6 +242,7 @@ body.talking .avaTalk{animation:bob .28s ease-in-out infinite alternate}
 .planRow button{border-radius:14px;border:4px solid var(--ink);padding:8px 14px;font-size:18px;background:#fff}
 .planRow #planGo{background:var(--go);color:#fff;font-size:22px;padding:8px 22px}
 </style>
+<button id="go" class="hide" type="button" aria-label="HOPPA ÖVER FÖRKLARINGEN">KÖR ▶</button>
 <div id="qbar" class="hide"><canvas id="qAva" class="avaTalk" width="96" height="96"></canvas><button id="card" type="button" aria-label="HÖR UPPDRAGET IGEN"><canvas id="cardCv" width="300" height="84"></canvas></button><button id="qHelp" type="button" aria-label="HJÄLP">?</button><button id="qSkip" type="button" aria-label="BYT UPPDRAG">↻</button></div>
 <div class="ov hide" id="plan">
   <div class="card"><div class="planGrid">
@@ -735,7 +739,7 @@ function updatePlay(dt){
   p.off=false;
   if(p.shot>0){p.shot-=dt;p.x+=p.svx*dt;p.y+=p.svy*dt;p.h=Math.atan2(p.svy,p.svx);p.vx=p.svx*.45;p.vy=p.svy*.45;p.speed=Math.hypot(p.vx,p.vy);p.slip=0;}
   if(q&&q.brief){q.briefT+=dt;if(q.briefT>(save.muted?1.5:16)||(q.briefT>1.5&&clipState!==0&&!document.body.classList.contains('talking'))){q.brief=0;p.hold=true;}}
-  const wait=!!(q&&q.brief&&!q.done);if(wait!==P.waitShown){P.waitShown=wait;$('pads').classList.toggle('wait',wait);}
+  const wait=!!(q&&q.brief&&!q.done);if(wait!==P.waitShown){P.waitShown=wait;$('pads').classList.toggle('wait',wait);$('go').classList.toggle('hide',!wait);}
   if(p.shot>0){}else stepPlayer(p,dt,!(q&&(q.freeze||q.brief)),mul);
   if(p.far>0){p.far-=dt;p.x+=p.fvx*dt-p.vx*dt;p.y+=p.fvy*dt-p.vy*dt;p.h=Math.atan2(p.fvy,p.fvx);}
   if(p.onT){if(p.air>0){p.vx*=.8;p.vy*=.8;p.x+=(p.onT.x-p.x)*Math.min(1,3*dt);p.y+=(p.onT.y-p.y)*Math.min(1,3*dt);}else p.onT=null;}
@@ -1381,10 +1385,10 @@ function begin(mode){
   G.mode=mode;window.__mode=mode;applyView();G.last=mode;G.parts.length=0;G.skids.length=0;G.conf.length=0;
   G.cam.x=G.player.x;G.cam.y=G.player.y;G.cam.a=G.player.h;
   $('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('pads').classList.remove('hide');
-  $('hName').textContent=driver();G.gripK=1;$('pads').classList.remove('hasnos','wait');$('qbar').classList.add('hide');$('qbar').classList.remove('task');$('plan').classList.add('hide');drawFaces();$('newCar').classList.add('hide');
+  $('hName').textContent=driver();G.gripK=1;$('pads').classList.remove('hasnos','wait');$('go').classList.add('hide');$('qbar').classList.add('hide');$('qbar').classList.remove('task');$('plan').classList.add('hide');drawFaces();$('newCar').classList.add('hide');
   $('pads').classList.toggle('few',!!save.few);$('pads').classList.toggle('auto',!!save.auto);hush();
 }
-function toMenu(){
+function toMenu(){$('go').classList.add('hide');$('pads').classList.remove('wait');
   if(G.mode==='race'&&G.race&&G.race.free&&G.race.drift>save.drift){save.drift=Math.floor(G.race.drift);store();}
   G.mode='menu';window.__mode='menu';applyView();snd.engine(0,false);snd.skid(0);snd.horn(false);
   $('menu').classList.remove('hide');$('end').classList.add('hide');$('hud').classList.add('hide');$('pads').classList.add('hide');
@@ -1788,6 +1792,7 @@ $('endQuest').addEventListener('click',()=>{snd.init();startPlay('quest',true);}
 $('card').addEventListener('click',()=>{const P=G.play,q=P&&P.q;if(q)say(q.text);else if(P&&P.task&&!P.task.done)say(T.knock(P.task.n));});
 $('goFoot').addEventListener('click',()=>{nameIn.blur();snd.init();startFoot();});
 holdBtn($('bMenu'),550,toMenu);
+$('go').addEventListener('click',()=>{const q=G.play&&G.play.q;if(q&&q.brief){q.brief=0;hush();G.player.hold=true;}});
 holdBtn($('resetAll'),2000,()=>{resetProgress();location.reload();});
 $('toMenu').addEventListener('click',toMenu);
 $('again').addEventListener('click',()=>{snd.init();if(G.last==='foot')startFoot();else startRace();});
