@@ -1481,7 +1481,11 @@ function sepCars(list){
   }
 }
 function moveCam(dt,p){
-  const c=G.cam;c.x+=(p.x-c.x)*Math.min(1,8*dt);c.y+=(p.y-c.y)*Math.min(1,8*dt);c.a+=angDiff(TOUCH()&&save.view!==1?-Math.PI/2:p.h,c.a)*Math.min(1,(TOUCH()?3:4.5)*dt);
+  const c=G.cam;c.x+=(p.x-c.x)*Math.min(1,8*dt);c.y+=(p.y-c.y)*Math.min(1,8*dt);if(TOUCH()&&save.view===1){
+    /* lugn följekamera i pekläget: står still medan bilen svänger och glider sedan sakta in bakom bilen när den kör rakt */
+    const tr=dt>0?Math.abs(angDiff(p.h,p.hCam===undefined?p.h:p.hCam))/dt:0;p.hCam=p.h;p.camT=tr>.5?0:(p.camT||0)+dt;
+    if(p.camT>.45)c.a+=clamp(angDiff(p.h,c.a)*1.5,-1,1)*Math.min(1,(p.camT-.45)*2)*dt;}
+  else c.a+=angDiff(TOUCH()?-Math.PI/2:p.h,c.a)*Math.min(1,(TOUCH()?3:4.5)*dt);
 }
 
 function updateRace(dt){
