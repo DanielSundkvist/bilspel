@@ -64,6 +64,10 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 #go{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;padding:12px 22px;border-radius:999px;border:4px solid var(--ink);background:var(--leaf,#2fb344);color:#fff;font:inherit;font-size:clamp(18px,5.5vmin,26px);box-shadow:0 5px 0 var(--ink);touch-action:manipulation}
 #go.hide{display:none}
 @media (orientation:portrait){#go{bottom:34vh}}
+#pads.touch{justify-content:flex-end}
+#pads.touch #steer,#pads.touch #kGas,#pads.touch #kRev,#pads.touch #kDrift{display:none}
+#tdot{position:fixed;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:6px solid #fff;background:rgba(255,212,0,.45);box-shadow:0 0 0 3px rgba(28,34,48,.55);pointer-events:none;z-index:2}
+#tdot.hide{display:none}#tdot.show{animation:pulse .8s ease-in-out infinite}
 #pads{transition:opacity .25s}#pads.wait{opacity:.3}
 #pads.few #right{grid-template-columns:var(--b)}
 #steer .half,.pb{width:var(--b);height:var(--b);border-radius:24%;display:grid;place-items:center;color:#fff;border:4px solid rgba(255,255,255,.85);box-shadow:0 6px 0 rgba(0,0,0,.28);font-size:calc(var(--b)*.22);line-height:1}
@@ -143,7 +147,8 @@ body.talking .avaTalk{animation:bob .28s ease-in-out infinite alternate}
 .big small{display:block;font-size:.5em;opacity:.9;font-weight:600}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .seg button{background:#fff;border:3px solid #c9c2ad;border-radius:12px;padding:10px 2px;font-size:14px}
-.seg button.sel{border-color:var(--ink);background:#ffe9a8}
+.seg button.sel,.opts button.sel{border-color:var(--ink);background:#ffe9a8}
+.opts{display:grid;gap:6px}.opts button{background:#fff;border:3px solid #c9c2ad;border-radius:12px;padding:7px 10px;text-align:left;display:grid;gap:2px}.opts b{font-size:14px}.opts small{font-size:10.5px;line-height:1.25;opacity:.75;font-weight:500}
 .step{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #c9c2ad;border-radius:12px;padding:4px 6px 4px 12px;font-size:14px}
 .step span{flex:1}.step b{min-width:1.2em;text-align:center;font-size:22px}
 .step button{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;font-size:22px;line-height:1}
@@ -191,9 +196,12 @@ body.talking .avaTalk{animation:bob .28s ease-in-out infinite alternate}
         <div class="seg" id="segDiff"><button type="button" data-v="0">LÄTT</button><button type="button" data-v="1">MELLAN</button><button type="button" data-v="2">SVÅR</button></div>
         <span class="lbl">FART</span>
         <div class="seg" id="segSpeed"><button type="button" data-v="0">LUGN</button><button type="button" data-v="1">MELLAN</button><button type="button" data-v="2">SNABB</button></div>
-        <span class="lbl">GAS OCH KNAPPAR</span>
-        <div class="seg" id="segAuto"><button type="button" data-v="1">GASAR SJÄLV</button><button type="button" data-v="0">GASKNAPP</button></div>
-        <div class="seg" id="segFew"><button type="button" data-v="1">FÅ STORA KNAPPAR</button><button type="button" data-v="0">ALLA KNAPPAR</button></div>
+        <span class="lbl">HUR STYR MAN?</span>
+        <div class="opts" id="segCtl">
+          <button type="button" data-v="0"><b>☝ PEKA</b><small>FÖR MINDRE BARN. HÅLL FINGRET PÅ SKÄRMEN, SÅ KÖR BILEN DIT. SLÄPP, SÅ STANNAR DEN.</small></button>
+          <button type="button" data-v="1"><b>◀ ▶ ENKLA KNAPPAR</b><small>BILEN GASAR SJÄLV. SVÄNG MED TVÅ STORA PILAR.</small></button>
+          <button type="button" data-v="2"><b>ALLA KNAPPAR</b><small>FÖR STÖRRE BARN. EGEN GAS, BACKA OCH DRIFT.</small></button>
+        </div>
       </div>
       <div class="blk">
         <span class="lbl">KAMERA</span>
@@ -242,6 +250,7 @@ body.talking .avaTalk{animation:bob .28s ease-in-out infinite alternate}
 .planRow button{border-radius:14px;border:4px solid var(--ink);padding:8px 14px;font-size:18px;background:#fff}
 .planRow #planGo{background:var(--go);color:#fff;font-size:22px;padding:8px 22px}
 </style>
+<div id="tdot" class="hide"></div>
 <button id="go" class="hide" type="button" aria-label="HOPPA ÖVER FÖRKLARINGEN">KÖR ▶</button>
 <div id="qbar" class="hide"><canvas id="qAva" class="avaTalk" width="96" height="96"></canvas><button id="card" type="button" aria-label="HÖR UPPDRAGET IGEN"><canvas id="cardCv" width="300" height="84"></canvas></button><button id="qHelp" type="button" aria-label="HJÄLP">?</button><button id="qSkip" type="button" aria-label="BYT UPPDRAG">↻</button></div>
 <div class="ov hide" id="plan">
@@ -286,8 +295,11 @@ const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
 /* börja om: stjärnor, nivåer, upplåsta bilar och rekord nollas – namn, färg, förare och inställningar är kvar */
 function resetProgress(){Object.assign(save,{veh:'racer',best:0,stars:0,drift:0,wins:0,bestL:{},ql:{},qs:{},qn:{},sn:{},qi:0,seen:[],qlast:'',slast:'',fun:0,qc:0,rst:1});store();}
 if(save.rst!==1)resetProgress();
+/* styrsätt: 0 peka (mindre barn), 1 enkla knappar (gasar själv), 2 alla knappar */
+function syncCtl(){save.ctl=clamp(save.ctl|0,0,2);save.auto=save.ctl===1?1:0;save.few=save.ctl===2?0:1;}
+const TOUCH=()=>save.ctl===0;const touch={on:false,x:0,y:0,id:-1};
 save.diff=clamp(save.diff|0,0,2);save.view=clamp(save.view|0,0,2);save.mates=clamp(save.mates|0,0,2);save.robots=clamp(save.robots|0,1,3);save.laps=clamp(save.laps|0||3,1,5);if(!save.bestL||typeof save.bestL!=='object')save.bestL={};if(save.best&&!save.bestL[3])save.bestL[3]=save.best;
-save.speed=clamp(save.speed|0,0,2);save.place=clamp(save.place==null?1:save.place|0,0,5);save.auto=save.auto?1:0;save.few=save.few?1:0;for(const k of ['ql','qs','qn','sn'])if(!save[k]||typeof save[k]!=='object')save[k]={};if(!Array.isArray(save.seen))save.seen=[];const SPD=()=>[.6,.8,1][save.speed];
+save.speed=clamp(save.speed|0,0,2);save.place=clamp(save.place==null?1:save.place|0,0,5);save.auto=save.auto?1:0;save.few=save.few?1:0;for(const k of ['ql','qs','qn','sn'])if(!save[k]||typeof save[k]!=='object')save[k]={};if(!Array.isArray(save.seen))save.seen=[];const SPD=()=>[.6,.8,1][save.speed];if(save.ctl===undefined)save.ctl=!save.auto&&!save.few?2:1;syncCtl();
 const addStars=n=>{save.stars+=n;store();};
 const driver=()=>save.name.trim()||'FÖRARE';
 
@@ -359,7 +371,7 @@ const T={go:'Kör!',goal:'Mål!',robots:'Robotarna gjorde mål.',won:'Du vann!',
   praise:['Bra jobbat!','Snyggt kört!','Toppen!','Vilken förare!','Heja dig!','Tack för hjälpen!','Nu kan jag det!'],
   again:'Försök igen.',alldown:'Allt är nerkört! Bra jobbat!',need:'Du behöver fler stjärnor. Gör uppdrag så får du stjärnor.',
   help:'Följ pilen så hjälper jag dig.',invite:'Ska vi göra ett uppdrag?',
-  start:'Tryck på pilarna så kör vi.',hello:'Hej! Välj förare och bil. Tryck sedan på en färgglad knapp.',where:'Var vill du köra?',pickQuest:'Välj ett uppdrag.',againBtn:'Tryck på den gröna knappen för att köra igen.',
+  start:'Tryck på pilarna så kör vi.',startTouch:'Håll fingret på skärmen, så kör bilen dit.',hello:'Hej! Välj förare och bil. Tryck sedan på en färgglad knapp.',where:'Var vill du köra?',pickQuest:'Välj ett uppdrag.',againBtn:'Tryck på den gröna knappen för att köra igen.',
   footGo:'Putta bollen i det gula målet.',free:'Här får du köra som du vill.',back:'Följ pilen tillbaka till banan.',starIn:'Stjärnan är inlåst.',starOver:'Stjärnan är på andra sidan ån.',boxBack:'Lådan kom tillbaka. Försök igen.',
   planHow:'Vill du ändra dig? Tryck på sudda.',
   fx:{turbo:'Kör på de gröna pilarna så går det fort!',nos:'Du hittade en turboflaska! Tryck på den blå knappen så går det jättefort.',cannon:'Kör in i kanonen så flyger du!',hoop:'Hoppa genom eldringen!',music:'Här kan du spela musik.',wash:'Biltvätten ger bilen en ny färg.',tramp:'Studsa på studsmattan!'},
@@ -432,7 +444,7 @@ const letName=ch=>{const n='Bokstaven '+ch+'.';return hasClip(n)?n:ch+'.';};
 /* Alla meningar spelet kan säga. Används när röstklippen skapas. */
 function allSpeech(){
   const out=new Set(),add=t=>segs(t).forEach(x=>out.add(x));
-  NUM.forEach(add);[T.go,T.goal,T.robots,T.won,T.fought,T.again,T.alldown,T.need,T.help,T.invite,T.start,T.hello,T.where,T.pickQuest,...Object.values(T.fx),T.againBtn,T.footGo,T.free,T.back,T.starIn,T.starOver,T.boxBack,T.planHow,T.enough,T.tooMany,T.gates,T.button,T.buttonC,T.open,T.bridge,T.bridged,T.look,T.order,T.lookAgain,T.plan,T.planNo,T.letter,T.name,T.digit,T.howMany,T.after].forEach(add);
+  NUM.forEach(add);[T.go,T.goal,T.robots,T.won,T.fought,T.again,T.alldown,T.need,T.help,T.invite,T.start,T.startTouch,T.hello,T.where,T.pickQuest,...Object.values(T.fx),T.againBtn,T.footGo,T.free,T.back,T.starIn,T.starOver,T.boxBack,T.planHow,T.enough,T.tooMany,T.gates,T.button,T.buttonC,T.open,T.bridge,T.bridged,T.look,T.order,T.lookAgain,T.plan,T.planNo,T.letter,T.name,T.digit,T.howMany,T.after].forEach(add);
   T.place.forEach(add);T.praise.forEach(add);T.seek.forEach(add);Object.values(T.area).forEach(add);COLS.forEach(c=>add(T.color(c[1])));SHAPES.forEach(s=>add(T.shape(s[1])));
   for(let n=1;n<=8;n++){add(T.apples(n));add(T.plate(n));}for(let n=2;n<=5;n++)add(T.knock(n));Object.values(T.unlock).forEach(add);
   'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'.split('').forEach(ch=>{add(ch+'.');add('Kör till bokstaven '+ch+'.');add('Bokstaven '+ch+'.');});
@@ -449,6 +461,11 @@ function bindBtn(el,key){
   ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,off));
 }
 bindBtn($('kNos'),'nos');bindBtn($('kGas'),'gas');bindBtn($('kRev'),'rev');bindBtn($('kDrift'),'drift');bindBtn($('kHorn'),'horn');
+function touchOk(){return TOUCH()&&G.mode!=='menu'&&!document.querySelector('.ov:not(.hide)');}
+function touchAt(e){touch.x=e.clientX;touch.y=e.clientY;const d=$('tdot');d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';d.classList.remove('hide','show');}
+cv.addEventListener('pointerdown',e=>{if(!touchOk())return;e.preventDefault();snd.init();try{cv.setPointerCapture(e.pointerId);}catch(_){}touch.on=true;touch.id=e.pointerId;touchAt(e);});
+cv.addEventListener('pointermove',e=>{if(touch.on&&e.pointerId===touch.id)touchAt(e);});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{if(e.pointerId===touch.id){touch.on=false;$('tdot').classList.add('hide');}}));
 const steerEl=$('steer'),steerPts=new Map();
 function steerSync(){let l=false,r=false;steerPts.forEach(v=>{if(v==='L')l=true;else r=true;});keys.left=l;keys.right=r;$('sL').classList.toggle('on',l);$('sR').classList.toggle('on',r);}
 function steerSide(e){const a=$('sL').getBoundingClientRect(),b=$('sR').getBoundingClientRect();return e.clientX<(a.right+b.left)/2?'L':'R';}
@@ -796,11 +813,12 @@ function updatePlay(dt){
     if(!(p.air>0))sepCars(G.cars);}
   for(const s of P.starList){if(s.t>0){s.t-=dt;continue;}if(Math.hypot(s.x-p.x,s.y-p.y)<p.r+50){s.t=10;P.stars++;snd.star();burst(s.x,s.y,'#ffd400',10);}}
   $('steer').classList.toggle('pulse',!!p.hold);
+  if(TOUCH()&&!touch.on){const d=$('tdot'),show=!!p.hold&&!(q&&q.brief)&&G.scr;if(show){d.style.left=G.scr.x+'px';d.style.top=(G.scr.y-VM*.2)+'px';}d.classList.toggle('hide',!show);d.classList.toggle('show',!!show);}
   if(!(p.air>0)&&p.speed>120*SPD())for(const u of P.puddles)if(Math.hypot(p.x-u.x,p.y-u.y)<u.r&&Math.random()<.6)G.parts.push({x:p.x+(Math.random()-.5)*50,y:p.y+(Math.random()-.5)*50,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,r:6+Math.random()*8,life:.45,max:.45,col:P.theme==='sno'?'#ffffff':'#bfe6ff'});
   if(P.quest){
     q.t+=dt;for(const pad of q.pads)if(pad.lit>0)pad.lit-=dt;
     if(P.qWait>0){P.qWait-=dt;if(P.qWait<=0){nextQuest();return;}}else if(!q.done){
-      if(p.hold&&!q.freeze&&!q.brief){q.holdT=(q.holdT||0)+dt;if(q.holdT>9&&!q.holdSaid){q.holdSaid=true;say(T.start);}}
+      if(p.hold&&!q.freeze&&!q.brief){q.holdT=(q.holdT||0)+dt;if(q.holdT>9&&!q.holdSaid){q.holdSaid=true;say(TOUCH()?T.startTouch:T.start);}}
       else if(!q.freeze&&!q.rep&&q.t>26&&q.text&&!document.body.classList.contains('talking')){q.rep=true;say(q.text);}
       q.update(dt,p);if(q.forceHint&&q.goal){const gl=q.goal();if(gl)q.hint=gl;}if(q.t>50&&!q.forceHint)$('qHelp').classList.add('pulse');}
     setHud('UPPDRAG','★ '+save.stars,'');
@@ -1249,7 +1267,8 @@ function buildStory(P,q,name,L){
     ground(){for(const pad of q.pads){const on=pad.lit>0;if(on)disc(g,pad.cx,pad.cy,pad.r+44,'rgba(255,255,255,.55)');disc(g,pad.cx,pad.cy,pad.r+12,'#1c2230');disc(g,pad.cx,pad.cy,pad.r,on?shade(pad.col,.35):shade(pad.col,-.45));}},
     goal(){return this.phase==='go'&&this.m>=2?padC(q.pads[this.seq[this.pos]]):null;}});
   const bom=o=>{const cols=shuffle(COLS.slice(0,4)).slice(0,o.n),gc=cols[0][0];return {text:(o.text?o.text+' ':'')+(o.n===1?T.button:T.buttonC),skip(){if(!this.open){this.open=true;}},icon:['button',gc],slow:o.n===1?8:30,
-    setup(){const S=420,t=24,px=CX-S/2,py=CY-600,gy='#8d95a3',gt='#cfd6e0',made=this.made=[];this.py=py;this.S=S;
+    setup(p){const S=420,t=24,px=CX-S/2,py=CY-600,gy='#8d95a3',gt='#cfd6e0',made=this.made=[];this.py=py;this.S=S;
+      if(p&&Math.abs(p.x-CX)<S/2+70&&p.y>py-70&&p.y<py+S+70){p.x=CX;p.y=py+S+200;p.h=Math.PI/2;p.vx=p.vy=0;G.cam.x=p.x;G.cam.y=p.y;}
       const W=(x,y,w,h,col,top)=>{const wl={x,y,w,h,hgt:44,col,top};P.walls.push(wl);made.push(wl);return wl;};
       W(px,py,S,t,gy,gt);W(px,py,t,S,gy,gt);W(px+S-t,py,t,S,gy,gt);W(px,py+S-t,80,t,gy,gt);W(px+S-80,py+S-t,80,t,gy,gt);this.gate=W(px+80,py+S-t,S-160,t,shade(gc,-.3),gc);
       q.star={x:CX,y:py+S/2,on:true};this.open=false;const sp=shuffle(o.spots||[[CX+600,CY+120],[CX-600,CY+120],[CX,CY+760]]);q.pads=cols.map((c,i)=>({cx:sp[i][0],cy:sp[i][1],r:112,col:c[0],i}));},
@@ -1386,9 +1405,10 @@ function begin(mode){
   G.cam.x=G.player.x;G.cam.y=G.player.y;G.cam.a=G.player.h;
   $('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('pads').classList.remove('hide');
   $('hName').textContent=driver();G.gripK=1;$('pads').classList.remove('hasnos','wait');$('go').classList.add('hide');$('qbar').classList.add('hide');$('qbar').classList.remove('task');$('plan').classList.add('hide');drawFaces();$('newCar').classList.add('hide');
-  $('pads').classList.toggle('few',!!save.few);$('pads').classList.toggle('auto',!!save.auto);hush();
+  padMode();hush();
 }
-function toMenu(){$('go').classList.add('hide');$('pads').classList.remove('wait');
+function padMode(){const c=$('pads').classList;c.toggle('few',!!save.few);c.toggle('auto',!!save.auto);c.toggle('touch',TOUCH());touch.on=false;$('tdot').classList.add('hide');}
+function toMenu(){touch.on=false;$('tdot').classList.add('hide');$('go').classList.add('hide');$('pads').classList.remove('wait');
   if(G.mode==='race'&&G.race&&G.race.free&&G.race.drift>save.drift){save.drift=Math.floor(G.race.drift);store();}
   G.mode='menu';window.__mode='menu';applyView();snd.engine(0,false);snd.skid(0);snd.horn(false);
   $('menu').classList.remove('hide');$('end').classList.add('hide');$('hud').classList.add('hide');$('pads').classList.add('hide');
@@ -1405,9 +1425,17 @@ function showEnd(title,lines){
 function stepPlayer(p,dt,active,mul){
   const st=VEH[p.veh];
   let steer=0,gas=false,rev=false,drift=false;
-  if(active){steer=(keys.right?1:0)-(keys.left?1:0);if(p.hold&&(keys.left||keys.right||keys.gas||keys.rev))p.hold=false;
+  let aim=null,slow=1;
+  if(active&&TOUCH()){p.touchT=touch.on?0:(p.touchT||0)+dt;
+    if(touch.on&&G.scr){const sx=touch.x-G.scr.x,sy=(touch.y-G.scr.y)/G.scr.ky,ds=Math.hypot(sx,sy);if(ds>VM*.075){p.hold=false;aim=Math.atan2(sy,sx)-G.scr.rot;slow=clamp(ds/(VM*.3),.45,1);}}
+    const tg=G.mode==='play'&&G.play.quest&&G.play.q&&!G.play.q.done&&G.play.q.goal?G.play.q.goal():null;
+    if(aim!==null&&tg){const ga=Math.atan2(tg.y-p.y,tg.x-p.x),gd=Math.hypot(tg.x-p.x,tg.y-p.y);if(gd>30&&gd<900&&Math.abs(angDiff(ga,aim))<.5)aim=ga;}
+    if(aim!==null){const d=angDiff(aim,p.h),R=[3,3.4,3.8][save.speed]||3;p.h+=clamp(d,-R*dt,R*dt);gas=Math.abs(d)<1.5;if(Math.abs(d)>.7)slow*=.5;}
+    else if(keys.gas||keys.rev||keys.left||keys.right){steer=(keys.right?1:0)-(keys.left?1:0);gas=keys.gas;rev=keys.rev;p.hold=false;}}
+  else if(active){steer=(keys.right?1:0)-(keys.left?1:0);if(p.hold&&(keys.left||keys.right||keys.gas||keys.rev))p.hold=false;
     gas=keys.gas||(!!save.auto&&!keys.rev&&!p.hold);rev=keys.rev;drift=keys.drift;
     if(save.auto&&!p.hold){const s0=Math.hypot(p.vx,p.vy);if(p.revT>0){p.revT-=dt;gas=false;rev=true;}else if(s0<22){p.stuckT=(p.stuckT||0)+dt;if(p.stuckT>1){p.revT=.7;p.stuckT=0;}}else p.stuckT=0;}}
+  if(active&&save.ctl===1&&!steer&&G.mode==='play'&&G.play.quest&&G.play.q&&!G.play.q.done&&G.play.q.goal){const tg=G.play.q.goal();if(tg){const gd=Math.hypot(tg.x-p.x,tg.y-p.y),d=angDiff(Math.atan2(tg.y-p.y,tg.x-p.x),p.h);if(gd>40&&gd<650&&Math.abs(d)<.5)p.h+=clamp(d,-1.1*dt,1.1*dt)*clamp(Math.hypot(p.vx,p.vy)/150,0,1);}}
   p.steerV=(p.steerV||0)+(steer*.45-(p.steerV||0))*Math.min(1,10*dt);
   let fx=Math.cos(p.h),fy=Math.sin(p.h);
   const v0=p.vx*fx+p.vy*fy,spd=Math.hypot(p.vx,p.vy);
@@ -1416,8 +1444,9 @@ function stepPlayer(p,dt,active,mul){
   p.h+=(drifting?3.2:2.3+(hi-2.3)*tk)*(p.steerV/.45)*clamp(Math.abs(v0)/200,0,1)*(v0<-5?-1:1)*dt;
   fx=Math.cos(p.h);fy=Math.sin(p.h);
   let vF=p.vx*fx+p.vy*fy,vL=-p.vx*fy+p.vy*fx;
-  const k=SPD(),gk=G.gripK||1,acc=st.acc*(.45+.55*k)*(.5+.5*gk),max=st.max*mul*k*(p.off?(save.speed===0?Math.max(st.grass,.78):st.grass):1);
-  if(gas)vF+=acc*dt;else if(rev)vF-=acc*.9*dt;else vF*=Math.exp(-.9*dt);
+  const k=SPD(),gk=G.gripK||1,acc=st.acc*(.45+.55*k)*(.5+.5*gk),max=st.max*mul*slow*k*(p.off?(save.speed===0?Math.max(st.grass,.78):st.grass):1);
+  if(gas)vF+=acc*dt;else if(rev)vF-=acc*.9*dt;else vF*=Math.exp(-(TOUCH()?3.2:.9)*dt);
+  if(TOUCH())vL*=Math.exp(-6*dt);
   if(p.boost>0){p.boost-=dt;vF+=acc*2.2*dt;const bm=max*1.9;if(vF>bm)vF=bm;if(Math.random()<.8)G.parts.push({x:p.x-fx*44+(Math.random()-.5)*16,y:p.y-fy*44+(Math.random()-.5)*16,vx:-fx*220,vy:-fy*220,r:7+Math.random()*7,life:.3,max:.3,col:Math.random()<.5?'#ffd400':'#ff7a1a'});}
   else if(vF>max)vF+=(max-vF)*Math.min(1,4*dt);
   if(vF<-max*.4)vF=-max*.4;
@@ -1441,7 +1470,7 @@ function sepCars(list){
   }
 }
 function moveCam(dt,p){
-  const c=G.cam;c.x+=(p.x-c.x)*Math.min(1,8*dt);c.y+=(p.y-c.y)*Math.min(1,8*dt);c.a+=angDiff(p.h,c.a)*Math.min(1,4.5*dt);
+  const c=G.cam;c.x+=(p.x-c.x)*Math.min(1,8*dt);c.y+=(p.y-c.y)*Math.min(1,8*dt);c.a+=angDiff(TOUCH()?-Math.PI/2:p.h,c.a)*Math.min(1,4.5*dt);
 }
 
 function updateRace(dt){
@@ -1600,14 +1629,15 @@ function arrowAt(x,y,a,col,size){g.save();g.translate(x,y);g.rotate(a);g.fillSty
 function render(time){
   g.setTransform(DPR,0,0,DPR,0,0);
   g.fillStyle=G.mode==='foot'?'#256b33':'#49a84f';g.fillRect(0,0,W,H);
-  const foot=G.mode==='foot',menu=G.mode==='menu',view=menu?2:save.view;
+  const foot=G.mode==='foot',menu=G.mode==='menu',view=menu?2:TOUCH()&&save.view===0?2:save.view;
   let ay,z,rot;
   if(menu){ay=H*.5;z=VM/1500;rot=0;}
   else if(view===1&&tiltOn){ay=H-VH*(VW>VH?.46:.57);z=clamp(VM/440,.6,1.4)*(foot?.85:1);rot=-G.cam.a-Math.PI/2;}
-  else if(view===2){ay=H*.5;z=VM/(foot?1150:950);rot=0;}
+  else if(view===2){ay=H*.5;z=VM/(foot?1150:TOUCH()?640:950);rot=0;}
   else{ay=H*(W>H?.7:.6);z=Math.min(ay/(foot?600:520),W/(foot?820:640),1.1);rot=-G.cam.a-Math.PI/2;}
   if(G.mode==='play'&&G.play.quest)z*=.8;
   const cr=Math.cos(rot),sr=Math.sin(rot);
+  {const d=VH*(VW>VH?.46:.57),P=2.2*VH,tl=view===1&&tiltOn,pp=G.player,ox=pp?z*((pp.x-G.cam.x)*cr-(pp.y-G.cam.y)*sr):0,oy=pp?z*((pp.x-G.cam.x)*sr+(pp.y-G.cam.y)*cr):0;G.scr=tl?{x:VW/2+ox*.88,y:VH-d*.743*P/(P+d*.669)+oy*.57,ky:.65,rot}:{x:W/2+ox,y:ay+oy,ky:1,rot};}
   g.translate(W/2,ay);g.scale(z,z);g.rotate(rot);g.translate(-G.cam.x,-G.cam.y);
   if(foot)drawField();else if(G.mode==='play')drawPlay(time);else drawTrack(time);
   for(const q of G.parts){g.globalAlpha=clamp(q.life/q.max,0,1)*.7;g.fillStyle=q.col;g.beginPath();g.arc(q.x,q.y,q.r,0,TAU);g.fill();}
@@ -1798,11 +1828,11 @@ $('toMenu').addEventListener('click',toMenu);
 $('again').addEventListener('click',()=>{snd.init();if(G.last==='foot')startFoot();else startRace();});
 function seg(id,key,after){const bs=$(id).querySelectorAll('button'),upd=()=>bs.forEach(b=>b.classList.toggle('sel',+b.dataset.v===save[key]));
   bs.forEach(b=>b.addEventListener('click',()=>{save[key]=+b.dataset.v;store();upd();if(after)after();}));upd();return upd;}
-seg('segDiff','diff');seg('segAuto','auto');seg('segFew','few');seg('segSpeed','speed');const updView=seg('segView','view',applyView);
+seg('segDiff','diff');seg('segCtl','ctl',()=>{syncCtl();store();padMode();});seg('segSpeed','speed');const updView=seg('segView','view',applyView);
 const LIM={mates:[0,2],robots:[1,3],laps:[1,5]},updSteps=()=>{$('nMates').textContent=save.mates;$('nRobots').textContent=save.robots;$('nLaps').textContent=save.laps;drawRecords();};
 document.querySelectorAll('.step button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;save[k]=clamp(save[k]+(+b.dataset.d),LIM[k][0],LIM[k][1]);store();updSteps();}));updSteps();
 drawMenu();drawRecords();checkUnlocks(false);
-window.__game={G,keys,save,updateRace,updateFoot,toMenu,storyStepDone,skipQuest,helpQuest,startRace,startFoot,startPlay,nextQuest,updatePlay,TR,N};
+window.__game={G,keys,save,touch,render,updateRace,updateFoot,toMenu,storyStepDone,skipQuest,helpQuest,startRace,startFoot,startPlay,nextQuest,updatePlay,TR,N};
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
