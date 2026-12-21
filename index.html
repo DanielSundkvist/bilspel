@@ -44,7 +44,7 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 </style>
 <div id="hud" class="hide">
   <div id="chips"><span class="chip name"><canvas id="hAva" class="avaTalk" width="72" height="72"></canvas><span id="hName"></span></span><span class="chip" id="hA"></span><span class="chip" id="hB"></span><span class="chip" id="hC"></span></div>
-  <div id="hbtn"><button id="bMenu" type="button" aria-label="HEM TILL GARAGET, HÅLL IN">⌂ HEM</button></div>
+  <div id="hbtn"><button id="bMenu" type="button" aria-label="HEM TILL GARAGET">⌂ HEM</button></div>
 </div>
 
 <style>
@@ -63,6 +63,9 @@ body.tilt{background:linear-gradient(#6ec1ff,#d4f0ff 12%,#d4f0ff)}
 #resetAll{margin-top:10px;width:100%;padding:10px;border-radius:14px;border:3px solid var(--ink);background:#fff;color:#c1121f;font:inherit;font-size:13px}
 #go{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;padding:12px 22px;border-radius:999px;border:4px solid var(--ink);background:var(--leaf,#2fb344);color:#fff;font:inherit;font-size:clamp(18px,5.5vmin,26px);box-shadow:0 5px 0 var(--ink);touch-action:manipulation}
 #go.hide{display:none}
+#hbtn #bMenu{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));top:calc(54px + env(safe-area-inset-top,0px));z-index:4;min-height:56px;padding:12px 20px;font-size:20px;border-radius:999px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+#hbtn #bMenu.arm{background:var(--sun);color:var(--ink)}
+@media (orientation:portrait){#hbtn #bMenu{top:calc(134px + env(safe-area-inset-top,0px))}}
 @media (orientation:portrait){#go{bottom:34vh}}
 #pads.touch{justify-content:flex-end}
 #pads.touch #steer,#pads.touch #kGas,#pads.touch #kRev,#pads.touch #kDrift{display:none}
@@ -463,7 +466,7 @@ function bindBtn(el,key){
 bindBtn($('kNos'),'nos');bindBtn($('kGas'),'gas');bindBtn($('kRev'),'rev');bindBtn($('kDrift'),'drift');bindBtn($('kHorn'),'horn');
 function touchOk(){return TOUCH()&&G.mode!=='menu'&&!document.querySelector('.ov:not(.hide)');}
 function touchAt(e){touch.x=e.clientX;touch.y=e.clientY;const d=$('tdot');d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';d.classList.remove('hide','show');}
-cv.addEventListener('pointerdown',e=>{if(!touchOk())return;e.preventDefault();snd.init();try{cv.setPointerCapture(e.pointerId);}catch(_){}touch.on=true;touch.id=e.pointerId;touchAt(e);});
+cv.addEventListener('pointerdown',e=>{if(!touchOk())return;e.preventDefault();snd.init();try{cv.setPointerCapture(e.pointerId);}catch(_){}touch.on=true;touch.id=e.pointerId;touch.lid=-9;touchAt(e);});
 cv.addEventListener('pointermove',e=>{if(touch.on&&e.pointerId===touch.id)touchAt(e);});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{if(e.pointerId===touch.id){touch.on=false;$('tdot').classList.add('hide');}}));
 const steerEl=$('steer'),steerPts=new Map();
@@ -1427,10 +1430,13 @@ function stepPlayer(p,dt,active,mul){
   let steer=0,gas=false,rev=false,drift=false;
   let aim=null,slow=1;
   if(active&&TOUCH()){p.touchT=touch.on?0:(p.touchT||0)+dt;
-    if(touch.on&&G.scr){const sx=touch.x-G.scr.x,sy=(touch.y-G.scr.y)/G.scr.ky,ds=Math.hypot(sx,sy);if(ds>VM*.075){p.hold=false;aim=Math.atan2(sy,sx)-G.scr.rot;slow=clamp(ds/(VM*.3),.45,1);}}
+    if(touch.on&&G.scr){const sx=touch.x-G.scr.x,sy=(touch.y-G.scr.y)/G.scr.ky,ds=Math.hypot(sx,sy);if(ds>VM*.075){p.hold=false;aim=Math.atan2(sy,sx)-G.scr.rot;slow=clamp(ds/(VM*.3),.45,1);
+      /* 3D följer bakom bilen: riktningen låses när fingret sätts ner eller flyttas, så att bilen svänger dit och sedan kör rakt i stället för att snurra */
+      if(save.view===1){if(touch.lid!==touch.id||Math.hypot(touch.x-touch.lx,touch.y-touch.ly)>14){touch.lid=touch.id;touch.lx=touch.x;touch.ly=touch.y;touch.la=aim;}aim=touch.la;}}}
     const tg=G.mode==='play'&&G.play.quest&&G.play.q&&!G.play.q.done&&G.play.q.goal?G.play.q.goal():null;
     if(aim!==null&&tg){const ga=Math.atan2(tg.y-p.y,tg.x-p.x),gd=Math.hypot(tg.x-p.x,tg.y-p.y);if(gd>30&&gd<900&&Math.abs(angDiff(ga,aim))<.5)aim=ga;}
-    if(aim!==null){const d=angDiff(aim,p.h),R=[3,3.4,3.8][save.speed]||3;p.h+=clamp(d,-R*dt,R*dt);gas=Math.abs(d)<1.5;if(Math.abs(d)>.7)slow*=.5;}
+    /* 3D: kameran följer bakom bilen. Fingret ovanför bilen = framåt, åt sidan = sväng, nedanför = backa */
+    if(aim!==null){const d=angDiff(aim,p.h),R=save.view===1?2.3:[3,3.4,3.8][save.speed]||3;p.h+=clamp(d*(save.view===1?3.2:60),-R,R)*dt;gas=Math.abs(d)<1.5;if(Math.abs(d)>.7)slow*=save.view===1?.35:.5;}
     else if(keys.gas||keys.rev||keys.left||keys.right){steer=(keys.right?1:0)-(keys.left?1:0);gas=keys.gas;rev=keys.rev;p.hold=false;}}
   else if(active){steer=(keys.right?1:0)-(keys.left?1:0);if(p.hold&&(keys.left||keys.right||keys.gas||keys.rev))p.hold=false;
     gas=keys.gas||(!!save.auto&&!keys.rev&&!p.hold);rev=keys.rev;drift=keys.drift;
@@ -1470,7 +1476,7 @@ function sepCars(list){
   }
 }
 function moveCam(dt,p){
-  const c=G.cam;c.x+=(p.x-c.x)*Math.min(1,8*dt);c.y+=(p.y-c.y)*Math.min(1,8*dt);c.a+=angDiff(TOUCH()?-Math.PI/2:p.h,c.a)*Math.min(1,4.5*dt);
+  const c=G.cam;c.x+=(p.x-c.x)*Math.min(1,8*dt);c.y+=(p.y-c.y)*Math.min(1,8*dt);c.a+=angDiff(TOUCH()&&save.view!==1?-Math.PI/2:p.h,c.a)*Math.min(1,(TOUCH()?3:4.5)*dt);
 }
 
 function updateRace(dt){
@@ -1821,7 +1827,10 @@ $('qHelp').addEventListener('click',()=>{snd.init();helpQuest();});$('qSkip').ad
 $('endQuest').addEventListener('click',()=>{snd.init();startPlay('quest',true);});
 $('card').addEventListener('click',()=>{const P=G.play,q=P&&P.q;if(q)say(q.text);else if(P&&P.task&&!P.task.done)say(T.knock(P.task.n));});
 $('goFoot').addEventListener('click',()=>{nameIn.blur();snd.init();startFoot();});
-holdBtn($('bMenu'),550,toMenu);
+/* HEM: ett tryck gör knappen stor och gul ("HEM? TRYCK IGEN"), ett tryck till går hem. Skyddar mot tryck av misstag utan att man måste hålla in. */
+{const hb=$('bMenu');let ht=0;const disarm=()=>{clearTimeout(ht);ht=0;hb.classList.remove('arm');hb.textContent='⌂ HEM';};
+  hb.addEventListener('click',()=>{if(ht){disarm();toMenu();}else{hb.classList.add('arm');hb.textContent='⌂ HEM? TRYCK IGEN';ht=setTimeout(disarm,3500);}});
+  hb.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();disarm();toMenu();}});}
 $('go').addEventListener('click',()=>{const q=G.play&&G.play.q;if(q&&q.brief){q.brief=0;hush();G.player.hold=true;}});
 holdBtn($('resetAll'),2000,()=>{resetProgress();location.reload();});
 $('toMenu').addEventListener('click',toMenu);
